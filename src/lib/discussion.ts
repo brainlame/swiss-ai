@@ -10,6 +10,7 @@ export type Comment = {
   created_at: string;
   is_deleted: boolean;
   author: string;
+  author_vote?: Vote | null;
   avatar_path?: string | null;
   avatar_url?: string | null;
   can_delete: boolean;

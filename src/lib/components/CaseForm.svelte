@@ -228,7 +228,7 @@
       </p>{/if}
     <div class="form-footer">
       <p class="muted">
-        Your profile name and picture appear on this issue. Your email stays
+        Your initials and picture appear on this issue. Your email stays
         private.
       </p>
       <button

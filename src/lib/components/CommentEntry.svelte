@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CommentAlignment from '#lib/components/CommentAlignment.svelte';
   import Avatar from '#lib/components/Avatar.svelte';
   import type { Comment } from '#lib/discussion.js';
   import { relativeTime } from '#lib/discussion.js';
@@ -29,6 +30,9 @@
       title={new Date(comment.created_at).toLocaleString('en')}
       >{relativeTime(comment.created_at, now)}</time
     >
+    {#if comment.author_vote !== null && comment.author_vote !== undefined}<CommentAlignment
+        vote={comment.author_vote}
+      />{/if}
   </div>
   <p class="comment-body" class:muted={comment.is_deleted}>
     {comment.is_deleted ? 'This comment was deleted.' : comment.body}

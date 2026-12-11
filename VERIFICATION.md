@@ -168,3 +168,19 @@ Verified:
 External setup: apply the migration before deploying, set private `SUPABASE_SERVICE_ROLE_KEY` for account deletion, and allow multipart requests with `BODY_SIZE_LIMIT=3M` on Node hosts. Historical users must enter their names in Settings; no names were fabricated or inferred from email addresses. Actual hosted Auth deletion/Storage ownership transfer still needs an isolated-project smoke check.
 
 Profile feature production checks: adapter-node and adapter-vercel builds passed (Vercel retains the existing optional PostgreSQL-driver tracing warnings). Desktop/light and mobile/dark Settings/account-menu screenshots were visually inspected, and neither viewport had horizontal overflow.
+
+## Unified discussion and initials — 2026-12-02
+
+Moved the wanted/unwanted vote controls above the results bar and connected them to one shared comment panel on cards and detail pages. Removed the separate reason-list switch. Public author RPCs now return initials; private Account/Settings retain full names. Each root/reply can show the author's current wanted/unwanted ballot as a green/red thumb, with a clickable, keyboard-accessible information button. Withdrawn/missing ballots show No vote. Older comments/replies and stored stances remain intact; replies to historical roots preserve the root stance internally.
+
+Verified with synthetic disposable data:
+
+- Every SQL migration, including `20261202160000_unified_discussion.sql`, installed successfully on a fresh local PostgreSQL instance.
+- 44 database tests passed; 4 optional hosted tests skipped. New coverage checks cross-stance pagination, totals/previews, initials without account IDs/full names, non-voter alignment masking, current vote changes/withdrawals, and idempotent replies to legacy roots. Existing ownership, Storage, account deletion, admin and topic tests passed.
+- 138 unit tests passed; Svelte/TypeScript checks passed with zero errors/warnings.
+- 32 standalone browser scenarios passed: discussion and profile scenarios across desktop/mobile and light/dark, with SQL-backed SDK fixtures and simulated Auth/file transport. They cover vote order, one shared composer, draft preservation when switching votes, current alignment and clickable explanation, comment/reply posting, retries, pagination, safe rendering, deletion, private full-name account menu and public initials. The installed Chrome crashed initially; the complete passing run used downloaded Playwright Chromium. Artifacts: ignored `test-results/unified-1796222117689/`.
+- Visually inspected desktop/light and mobile/dark discussion cards, including connected controls, shared comments and the two alignment colors.
+
+No hosted migration or citizen-data change was performed. Apply the new SQL migration before deploying the matching app. No new environment variables or Prisma schema changes are needed.
+
+Unified-discussion production builds passed with adapter-node and adapter-vercel. Vercel emits the existing optional `pg-native`/`cloudflare:sockets` tracing warnings. Feature formatting checks passed. Hosted permissions/transport remain an external smoke check.

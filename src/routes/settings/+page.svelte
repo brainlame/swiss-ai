@@ -20,8 +20,8 @@
   <section class="settings-card">
     <h2>Your profile</h2>
     <p class="muted">
-      Your name and picture appear on your issues and comments. Your email stays
-      private.
+      Your initials and picture appear on your issues and comments. Your email
+      stays private.
     </p>
     <form
       method="POST"

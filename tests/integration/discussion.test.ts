@@ -284,7 +284,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         Array(13).fill(caseId),
       ]);
     });
-    it('keeps reason threads separate and rejects cross-side replies', async () => {
+    it('merges legacy stances and accepts replies through the shared interface', async () => {
       const wanted = randomUUID(),
         unwanted = randomUUID();
       await role('authenticated', owner);
@@ -296,8 +296,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         "select public.post_case_comment($1,$2,'Needs a source',null,'unwanted')",
         [caseId, unwanted],
       );
-      await denied(
-        "select public.post_case_comment($1,$2,'Wrong thread',$3,'unwanted')",
+      await db.query(
+        "select public.post_case_comment($1,$2,'Shared reply',$3,'general')",
         [caseId, randomUUID(), wanted],
       );
       await denied(
@@ -307,23 +307,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       await denied('select * from private.legacy_case_votes');
       await role('anon');
       const data = await summary();
-      expect(
-        data.threads.wanted.preview.map((c: { id: string }) => c.id),
-      ).toEqual([wanted]);
-      expect(
-        data.threads.unwanted.preview.map((c: { id: string }) => c.id),
-      ).toEqual([unwanted]);
+      expect(data.threads.wanted.preview).toEqual([]);
+      expect(data.threads.unwanted.preview).toEqual([]);
       const result = await db.query(
-        "select public.discussion_comments($1,p_stance=>'wanted') as data",
+        'select public.discussion_comments($1) as data',
         [caseId],
       );
       expect(
         result.rows[0].data.items.map((c: { id: string }) => c.id),
-      ).toEqual([wanted]);
-      await denied(
-        "select public.discussion_comments($1,$2,p_stance=>'unwanted')",
+      ).toEqual(expect.arrayContaining([wanted, unwanted]));
+      const replies = await db.query(
+        "select public.discussion_comments($1,$2,p_stance=>'general') as data",
         [caseId, wanted],
       );
+      expect(
+        replies.rows[0].data.items.map((c: { body: string }) => c.body),
+      ).toContain('Shared reply');
     });
     it('hides discussion as soon as case deletion begins and cascades public/private records', async () => {
       await role('authenticated', owner);

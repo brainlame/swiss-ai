@@ -128,6 +128,6 @@
     </form>
   {/if}
   <p class="helper">
-    Your profile name and picture are public. Your email stays private.
+    Your initials and picture are public. Your email stays private.
   </p>
 </div>

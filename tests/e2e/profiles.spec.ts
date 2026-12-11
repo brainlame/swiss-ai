@@ -36,10 +36,8 @@ test('profile settings update public attribution, pictures and private account m
       .getByRole('link', { name: 'Settings', exact: true }),
   ).toBeVisible();
   await page.goto(issue);
-  await expect(page.locator('.detail-top')).toContainText('Jane Citizen');
-  await expect(page.locator('.discussion-comment').first()).toContainText(
-    'Jane Citizen',
-  );
+  await expect(page.locator('.detail-top')).toContainText('JC');
+  await expect(page.locator('.discussion-comment').first()).toContainText('JC');
   await expect(
     page.locator('.discussion-comment').first().locator('.profile-avatar img'),
   ).toBeVisible();
@@ -67,9 +65,6 @@ test('profile settings update public attribution, pictures and private account m
   await expect(page.locator('.detail-top .profile-avatar img')).toHaveCount(0);
   // Another account votes normally to reveal the retained discussion.
   await signin(page, 'other@fixtures.invalid', issue);
-  await page
-    .getByRole('button', { name: 'Wanted reasons', exact: true })
-    .click();
   await expect(page.locator('.discussion-comment').first()).toContainText(
     'Deleted user',
   );

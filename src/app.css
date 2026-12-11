@@ -2836,3 +2836,99 @@ body {
   align-items: center;
   flex-wrap: wrap;
 }
+
+/* Vote choices form the top edge of the shared discussion panel. */
+.case-discussion .vote-choices {
+  margin: 0;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px 10px 0 0;
+  overflow: hidden;
+}
+.case-discussion .vote-choice {
+  border-radius: 0;
+  border: 0;
+}
+.case-discussion .vote-choice + .vote-choice {
+  border-left: 1px solid var(--line);
+}
+.case-discussion .vote-bar {
+  margin-top: 12px;
+}
+.unified-comments {
+  border: 1px solid var(--line);
+  border-top: 0;
+  padding: 16px;
+  border-radius: 0 0 10px 10px;
+}
+.case-discussion .vote-summary {
+  padding: 8px 0;
+}
+.comment-alignment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--muted);
+  align-self: center;
+}
+.comment-alignment.wanted {
+  color: var(--success);
+}
+.comment-alignment.unwanted {
+  color: var(--error);
+}
+.alignment-info {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  border-radius: 50%;
+  font-weight: 600;
+}
+.alignment-info:hover {
+  background: var(--subtle);
+}
+.alignment-tooltip {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: max-content;
+  max-width: 220px;
+  font-size: 12px;
+  box-shadow: 0 4px 12px #0002;
+}
+.vote-neutral {
+  font-size: 11px;
+}
+.discussion-panel {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.discussion-panel .vote-choices {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.discussion-panel .unified-comments {
+  border: 0;
+}
+.discussion-panel .vote-bar {
+  margin-inline: 16px;
+}
+.discussion-panel .vote-summary {
+  padding-inline: 16px;
+}
+.discussion-panel .vote-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}

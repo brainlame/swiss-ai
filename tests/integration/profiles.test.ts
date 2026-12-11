@@ -72,7 +72,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       await denied("select public.save_profile('   ','Citizen',null)");
       await db.query("select public.save_profile('Jane','Citizen',null)");
       expect(await author()).toMatchObject({
-        author: 'Jane Citizen',
+        author: 'JC',
         avatar_path: null,
       });
       const profile = (await db.query('select public.my_profile() as data'))
@@ -138,7 +138,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         await db.query('select public.discussion_comments($1) as data', [issue])
       ).rows[0].data.items;
       expect(comments[0]).toMatchObject({
-        author: 'Jane Citizen',
+        author: 'JC',
         avatar_path: avatar,
       });
       await role(other);
@@ -154,7 +154,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
     it('updates prior attribution and retains contributions with Deleted user after Auth deletion', async () => {
       await role(owner);
       await db.query("select public.save_profile('Janet','Citizen',null)");
-      expect((await author()).author).toBe('Janet Citizen');
+      expect((await author()).author).toBe('JC');
       await db.query(
         "delete from storage.objects where bucket_id='avatars' and name=$1",
         [avatar],

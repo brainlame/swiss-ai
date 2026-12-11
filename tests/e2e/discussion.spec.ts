@@ -141,7 +141,7 @@ test('comments and replies preserve text on failure, render safely, persist and 
     .getByRole('article', { name: 'Citizen issue', exact: true })
     .first();
   const message = 'Useful example <img src=x onerror="window.injected=true">';
-  await card.getByLabel('Add a wanted reason', { exact: true }).fill(message);
+  await card.getByLabel('Add a comment', { exact: true }).fill(message);
   let failOnce = true;
   await page.route('**/api/issues/*/discussion', async (route) => {
     if (
@@ -161,9 +161,9 @@ test('comments and replies preserve text on failure, render safely, persist and 
   });
   await card.getByRole('button', { name: 'Comment', exact: true }).click();
   await expect(card.getByRole('alert')).toContainText('Connection interrupted');
-  await expect(
-    card.getByLabel('Add a wanted reason', { exact: true }),
-  ).toHaveValue(message);
+  await expect(card.getByLabel('Add a comment', { exact: true })).toHaveValue(
+    message,
+  );
   await card.getByRole('button', { name: 'Comment', exact: true }).click();
   await expect(card.locator('.comment-body').first()).toHaveText(message);
   await expect(card.locator('.comment-body img')).toHaveCount(0);
@@ -268,35 +268,46 @@ test('a reply to a long thread appears immediately without skipping unloaded rep
   ).toHaveText('Newest reply in a long discussion.');
 });
 
-test('voting opens the matching reason thread and both threads keep their own text', async ({
+test('one comment thread stays visible across votes and shows current alignment with a clickable explanation', async ({
   page,
 }) => {
   await signin(page, 'citizen@fixtures.invalid', '/issues/' + caseId);
-  const wanted = page.getByLabel('Add a wanted reason', { exact: true });
-  await wanted.fill('It gave the reader a useful way to check the answer.');
+  const draft = page.getByLabel('Add a comment', { exact: true });
+  await expect(page.locator('.unified-comments')).toHaveCount(1);
+  await draft.fill('A shared discussion includes both perspectives.');
   await page
     .getByRole('button', { name: 'Unwanted behavior', exact: true })
     .click();
-  const unwanted = page.getByLabel('Add an unwanted reason', { exact: true });
-  await expect(unwanted).toBeVisible();
-  await unwanted.fill('I would still want a direct source.');
-  await page.getByRole('button', { name: 'Comment', exact: true }).click();
-  await expect(
-    page.getByText('I would still want a direct source.', { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Wanted reasons', exact: true })
-    .click();
-  await expect(wanted).toHaveValue(
-    'It gave the reader a useful way to check the answer.',
+  await expect(draft).toHaveValue(
+    'A shared discussion includes both perspectives.',
   );
-  await expect(
-    page.getByText('I would still want a direct source.', { exact: true }),
-  ).toBeHidden();
   await page.getByRole('button', { name: 'Comment', exact: true }).click();
-  await expect(
-    page.getByText('It gave the reader a useful way to check the answer.', {
+  const comment = page.locator('.discussion-comment').filter({
+    has: page.getByText('A shared discussion includes both perspectives.', {
       exact: true,
     }),
+  });
+  await expect(comment).toBeVisible();
+  await expect(
+    comment.getByRole('img', { name: 'Unwanted behavior', exact: true }),
   ).toBeVisible();
+  await comment
+    .getByRole('button', { name: "About this user's vote", exact: true })
+    .click();
+  await expect(comment.getByRole('status')).toHaveText(
+    'This user voted unwanted behavior.',
+  );
+  await page
+    .getByRole('button', { name: 'Wanted behavior', exact: true })
+    .click();
+  await expect(comment).toBeVisible();
+  await expect(
+    comment.getByRole('img', { name: 'Wanted behavior', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Wanted reasons', exact: true }),
+  ).toHaveCount(0);
+  const buttons = await page.locator('.vote-choices').boundingBox();
+  const bar = await page.locator('.vote-bar').boundingBox();
+  expect(buttons!.y).toBeLessThan(bar!.y);
 });
