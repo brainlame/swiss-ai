@@ -250,16 +250,14 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await expect(evidence.locator('textarea,input,img,script')).toHaveCount(0);
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await expect(
-    page.getByRole('radio', { name: 'Unwanted behavior', exact: true }),
+    page.getByRole('radio', { name: 'Bad response', exact: true }),
   ).toBeChecked();
   const description = 'Full conversation browser fixture';
   await page.getByLabel('Description', { exact: false }).fill(description);
   await page
     .getByLabel('What would you prefer?', { exact: false })
     .fill('Explain how an answer can be verified.');
-  await page
-    .getByRole('radio', { name: 'Wanted behavior', exact: true })
-    .check();
+  await page.getByRole('radio', { name: 'Good response', exact: true }).check();
   await page.screenshot({
     path: info.outputPath('conversation-case-form.png'),
     fullPage: true,
@@ -287,7 +285,7 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+$/);
   const detail = page.url();
   await expect(evidence.locator('article')).toHaveCount(4);
-  await expect(page.locator('.behavior-label')).toHaveText('Wanted behavior');
+  await expect(page.locator('.behavior-label')).toHaveText('Good response');
   await page.screenshot({
     path: info.outputPath('conversation-case-detail.png'),
     fullPage: true,
@@ -318,15 +316,13 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await page
     .getByLabel('Description', { exact: false })
     .fill(description + ' updated');
-  await page
-    .getByRole('radio', { name: 'Unwanted behavior', exact: true })
-    .check();
+  await page.getByRole('radio', { name: 'Bad response', exact: true }).check();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page).toHaveURL(detail);
   expect(await evidence.locator('article p').allTextContents()).toEqual(
     originals,
   );
-  await expect(page.locator('.behavior-label')).toHaveText('Unwanted behavior');
+  await expect(page.locator('.behavior-label')).toHaveText('Bad response');
   await page.getByRole('button', { name: 'Delete issue', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Delete this issue?' })

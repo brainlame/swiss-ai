@@ -1,3 +1,4 @@
+import { openTopics } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ request }) => {
@@ -79,6 +80,7 @@ test('ten time-ranked issues per page, stable ties and a bounded public API', as
   request,
 }) => {
   await page.goto('/issues');
+  await openTopics(page);
   await expect(page.locator('.case-card')).toHaveCount(10);
   await expect(page.getByLabel('Sort by')).toHaveValue('trending');
   let response = await (await request.get('/api/issues')).json();
@@ -117,6 +119,7 @@ test('live graphics react to outside publishing and deletion; leaderboard rows r
 }, info) => {
   const notify = await realtime(page);
   await page.goto('/issues');
+  await openTopics(page);
   await expect(page.locator('.live-status')).toHaveText('Live');
   await expect(
     page.getByRole('button', { name: 'Unclassified: 26 issues', exact: true }),
@@ -183,6 +186,7 @@ test('changed rankings require a refresh, while failed overview updates retain t
 }) => {
   const notify = await realtime(page);
   await page.goto('/issues');
+  await openTopics(page);
   await expect(page.locator('.live-status')).toHaveText('Live');
   const snapshot = await (await request.get('/api/issues/overview')).json();
   // Freeze auto-refresh so this specifically exercises the SQL cursor-conflict path.
@@ -206,7 +210,7 @@ test('changed rankings require a refresh, while failed overview updates retain t
     .getByRole('button', { name: 'Refresh issues', exact: true })
     .click();
   await expect(page.locator('.case-card').first()).toContainText(
-    'Live overview fixture',
+    'Keep useful explanations',
   );
   await expect(
     page.getByRole('button', { name: 'Load more', exact: true }),
@@ -245,6 +249,7 @@ test('polling refreshes the overview when realtime is unavailable', async ({
   await page.clock.install();
   const initial = page.waitForResponse('**/api/issues/overview');
   await page.goto('/issues');
+  await openTopics(page);
   await Promise.all([initial, attempted]);
   await expect(
     page.getByRole('button', { name: 'Refresh overview' }),
@@ -267,6 +272,7 @@ test('topic and text search apply before loading more ranked issues', async ({
   request,
 }) => {
   await page.goto('/issues');
+  await openTopics(page);
   await expect(page.getByLabel('Topic', { exact: true })).toHaveValue('');
   await expect(page.getByRole('option', { name: 'Unclassified' })).toHaveCount(
     1,
@@ -276,6 +282,7 @@ test('topic and text search apply before loading more ranked issues', async ({
   });
   expect(fixture.ok()).toBe(true);
   await page.reload();
+  await openTopics(page);
   await expect(page.locator('.topic-row')).toHaveCount(2);
   const assigned = page.getByRole('button', {
     name: 'Citation checks: 15 issues',
@@ -313,6 +320,7 @@ test('sort dropdown preserves filters and resets pagination', async ({
   page,
 }) => {
   await page.goto('/issues');
+  await openTopics(page);
   await page.getByLabel('Search issues').fill('Fixture citizen perspective');
   await page.getByLabel('Sort by').selectOption('discussed');
   await expect(page).toHaveURL(/sort=discussed/);
@@ -354,6 +362,7 @@ test('topic leaderboard ranks the full catalog and pages five rows with arrow co
     }),
   );
   await page.goto('/issues');
+  await openTopics(page);
   const rows = page.locator('.topic-row');
   const up = page.getByRole('button', { name: 'Previous five topics' });
   const down = page.getByRole('button', { name: 'Next five topics' });

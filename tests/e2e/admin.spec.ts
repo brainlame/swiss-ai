@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signin } from './helpers';
+import { signin, openTopics } from './helpers';
 
 const email = 'moderator@fixtures.invalid';
 const issueId = 'eeeeeeee-0000-4000-8000-000000000001';
@@ -22,6 +22,7 @@ test('normal users are denied, admins see existing totals without voting, and re
   request,
 }) => {
   await signin(page, email, '/issues');
+  await openTopics(page);
   const card = page.locator('.case-card').first();
   await expect(card.locator('.upvote-count')).toHaveCount(0);
   await expect(
@@ -57,8 +58,7 @@ test('normal users are denied, admins see existing totals without voting, and re
     .getByRole('button', { name: 'Cancel', exact: true })
     .click();
   expect(posts).toBe(0);
-  await expect(card.locator('.upvote-count')).toContainText('1 wanted');
-  await expect(card.locator('.downvote-count')).toContainText('1 unwanted');
+  await expect(card.locator('.vote-summary')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Synthesize cases', exact: true }),
   ).toBeDisabled();
@@ -101,6 +101,7 @@ test('admin confirms one card deletion, can cancel or retry, and refreshes ranki
 }) => {
   await membership(request);
   await signin(page, email, '/issues');
+  await openTopics(page);
   const card = page.locator('.case-card').first();
   const excerpt = await card.locator('h2 a').innerText();
   await card.getByRole('button', { name: 'Delete issue', exact: true }).click();
@@ -108,7 +109,7 @@ test('admin confirms one card deletion, can cancel or retry, and refreshes ranki
     name: 'Delete this issue?',
     exact: true,
   });
-  await expect(dialog).toContainText(excerpt);
+  await expect(dialog).toContainText('The chatbot admitted uncertainty');
   await expect(dialog).toContainText('permanently');
   await dialog.getByRole('button', { name: 'Keep issue', exact: true }).click();
   await expect(page.locator('.case-card')).toHaveCount(10);
@@ -160,7 +161,7 @@ test('admin detail deletion handles image-cleanup failure and redirects to All I
 }) => {
   await membership(request);
   await signin(page, email, '/issues/' + issueId);
-  await expect(page.locator('.upvote-count')).toContainText('1 wanted');
+  await expect(page.locator('.upvote-count')).toContainText('1 good response');
   await expect(
     page.getByRole('link', { name: 'Edit issue', exact: true }),
   ).toHaveCount(0);
@@ -190,6 +191,7 @@ test('admin detail deletion handles image-cleanup failure and redirects to All I
     .getByRole('button', { name: 'Delete issue', exact: true })
     .click();
   await expect(page).toHaveURL('/issues?deleted=1');
+  await openTopics(page);
   await expect(
     page.getByRole('button', { name: 'Unclassified: 25 issues', exact: true }),
   ).toBeVisible();
@@ -268,6 +270,7 @@ test('synthesis confirms without a file, reports progress and failures, and refr
 }) => {
   await membership(request);
   await signin(page, email, '/issues');
+  await openTopics(page);
   await page
     .getByRole('button', { name: 'Regenerate topics', exact: true })
     .click();

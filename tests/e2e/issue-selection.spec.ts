@@ -56,9 +56,7 @@ test('selects a continuous section, restores the full chat and keeps issue-form 
   await page
     .getByLabel('What would you prefer?', { exact: false })
     .fill('Explain useful reasoning and how advice can be verified.');
-  await page
-    .getByRole('radio', { name: 'Wanted behavior', exact: true })
-    .check();
+  await page.getByRole('radio', { name: 'Good response', exact: true }).check();
   await evidence
     .getByRole('button', { name: 'Back to chat', exact: true })
     .click();
@@ -93,7 +91,7 @@ test('selects a continuous section, restores the full chat and keeps issue-form 
     0,
   );
   await expect(
-    page.getByRole('radio', { name: 'Wanted behavior', exact: true }),
+    page.getByRole('radio', { name: 'Good response', exact: true }),
   ).toBeChecked();
   await evidence
     .getByRole('button', { name: 'Back to chat', exact: true })
@@ -164,9 +162,9 @@ test('range boundaries adjust together, and selection remains usable in a compac
   await expect(
     page.getByRole('button', { name: 'Continue to issue', exact: true }),
   ).toBeInViewport({ ratio: 1 });
-  expect(
-    await page.getByRole('log').evaluate((el) => el.clientHeight),
-  ).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.getByRole('log').evaluate((el) => el.clientHeight))
+    .toBeGreaterThan(0);
   await page.screenshot({
     path: info.outputPath('compact-selection.png'),
     fullPage: true,

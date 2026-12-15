@@ -59,7 +59,7 @@
   });
 </script>
 
-<section class="starter-section" aria-labelledby="starters-title">
+<!-- <section class="starter-section" aria-labelledby="starters-title">
   <div class="section-heading">
     <h2 id="starters-title" data-tour="starters">Start with an example</h2>
     {#if isAdmin}<a href="/starters">Curate examples</a>{/if}
@@ -94,12 +94,9 @@
     want an AI to do in a situation that matters to you?
   </p>
   <div class="hero-actions">
-    <a href="/issues">Explore more issues</a><a
-      class="button secondary"
-      href="/chatbot">Try your own example</a
-    >
+    <a href="/issues">Explore more issues</a>
   </div>
   {#if message}<p class="helper" role="status">
       {message} <button class="text-button" onclick={record}>Retry</button>
     </p>{/if}
-</section>
+</section> -->

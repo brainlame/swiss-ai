@@ -50,7 +50,7 @@
   />
 </svelte:head>
 
-<section class="hero">
+<section class="hero home-hero">
   <div class="hero-content">
     <h1>Better AI starts<br />with a conversation.</h1>
     <p class="hero-copy">
@@ -86,11 +86,11 @@
     contributions can reveal preferences, disagreements, exceptions, and
     concerns beyond the existing articles.
   </p>
-  <p class="helper">
+  <!-- <p class="helper">
     This project is associated with Apertus. Contributions do not automatically
     change the official Charter or train a model, and changes to the Charter are
     not guaranteed.
-  </p>
+  </p> -->
 </section>
 <StarterCollection
   collection={data.starters}
@@ -135,9 +135,6 @@
       Apertus Charter · {data.constitutions.length} articles
     </h2>
   </div>
-  <p class="helper">
-    Optional reference. Select an article title to expand its full text.
-  </p>
   <div class="constitution-grid charter-principles">
     {#each data.constitutions as principle (principle.number)}
       <details class="constitution-card charter-principle" use:animatePrinciple>

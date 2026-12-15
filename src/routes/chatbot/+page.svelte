@@ -420,11 +420,6 @@
           >{sending ? 'Replying…' : 'Send'}</button
         >
       </form>
-      <p id="chat-keyboard-hint" class="chat-composer-hint">
-        {mobileInput
-          ? 'Use Send to send your message.'
-          : 'Enter to send · Shift + Enter for a new line'}
-      </p>
       <noscript
         ><p class="error">
           Enable JavaScript to use the simulated chatbot.

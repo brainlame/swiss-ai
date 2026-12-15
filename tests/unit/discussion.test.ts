@@ -106,6 +106,8 @@ describe('discussion input, relative times and API boundaries', () => {
       { action: 'vote', value: 2 },
       { action: 'comment', body: ' ', id, parent: null },
       { action: 'comment', body: 'text', id, parent: 'invalid' },
+      { action: 'comment', body: 'text', id, parent: null, label: 'wanted' },
+      { action: 'comment', body: 'text', id, parent: null, label: 'mixed' },
       { action: 'delete', id: 'invalid' },
       { action: 'unexpected' },
     ]) {

@@ -164,7 +164,7 @@
             bind:group={behavior}
             required
             aria-describedby="behavior-help"
-          /> Unwanted behavior</label
+          /> Bad response</label
         >
         <label
           ><input
@@ -174,7 +174,7 @@
             bind:group={behavior}
             required
             aria-describedby="behavior-help"
-          /> Wanted behavior</label
+          /> Good response</label
         >
         {#if initial && !initial.behavior}<p class="helper">
             Choose a behavior to save this older issue.

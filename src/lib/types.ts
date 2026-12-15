@@ -36,9 +36,9 @@ export const date = (value: string) =>
 
 export const behaviorLabel = (value: 'good' | 'bad' | null) =>
   value === 'good'
-    ? 'Wanted behavior'
+    ? 'Good response'
     : value === 'bad'
-      ? 'Unwanted behavior'
+      ? 'Bad response'
       : 'Unclassified';
 
 // Browse responses omit full evidence; include a proposal for useful case discussion.

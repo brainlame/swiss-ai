@@ -190,7 +190,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         ],
       );
     });
-    it('shows chronological comments without voting and keeps labels independent of votes', async () => {
+    it('shows chronological comments with current votes while preserving historical labels privately', async () => {
       await role(owner);
       await rpc('post_labeled_comment', [
         a,
@@ -215,11 +215,21 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(summary.total_votes).toBe(1);
       expect(summary.preview[0]).toMatchObject({
         id: root,
-        label: 'mixed',
+        author_vote: -1,
         body: 'It depends on the situation',
       });
       const comments = await rpc('discussion_comments', [a]);
-      expect(comments.items[0].label).toBe('mixed');
+      expect(comments.items[0]).not.toHaveProperty('label');
+      expect(comments.items[0].author_vote).toBe(-1);
+      await db.query('reset role');
+      expect(
+        (
+          await db.query('select label from public.case_comments where id=$1', [
+            root,
+          ])
+        ).rows[0].label,
+      ).toBe('mixed');
+      await role();
       await denied('select * from public.case_comments');
       await role(other);
       const next = randomUUID();
@@ -257,7 +267,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(rows.items[0].audit[0].reason).toBe('Synthetic internal reason');
       await role();
       const comment = await rpc('get_comment', [root]);
-      expect(comment).toMatchObject({ body: '', is_hidden: true, label: null });
+      expect(comment).toMatchObject({
+        body: '',
+        is_hidden: true,
+        author_vote: null,
+      });
       expect(
         JSON.stringify(await rpc('discussion_comments', [a])),
       ).not.toContain('It depends on the situation');

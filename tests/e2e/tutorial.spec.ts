@@ -11,19 +11,11 @@ async function reachChat(page: Page) {
   await expect(tour(page)).toContainText('Step 1 of 6');
   await tour(page).getByRole('button', { name: 'Start tour' }).click();
   await expect(tour(page)).toContainText('Step 2 of 6');
-  await page
-    .locator('.starter-item')
-    .first()
-    .getByRole('link', { name: 'View issue' })
-    .click();
-  await expect(
-    page.locator('[data-tour="evidence"] .evidence-heading'),
-  ).toHaveClass(/tutorial-target/);
+  await expect(page.locator('#principles-heading')).toHaveClass(
+    /tutorial-target/,
+  );
   await next(page).click();
   await expect(tour(page)).toContainText('Step 3 of 6');
-  await next(page).click();
-  await expect(tour(page)).toContainText('Explain your view');
-  await next(page).click();
   await page
     .getByRole('navigation')
     .getByRole('link', { name: 'All Issues' })
@@ -37,7 +29,7 @@ async function reachChat(page: Page) {
     .click();
   await expect(tour(page)).toContainText('Start a conversation');
 }
-test('new participant explores a starter, skips judgment, selects evidence and submits a real issue', async ({
+test('new participant sees all six stages, selects evidence and reviews their published issue', async ({
   page,
   request,
 }, info) => {
@@ -46,7 +38,7 @@ test('new participant explores a starter, skips judgment, selects evidence and s
   await reachChat(page);
   await expect(tour(page).getByRole('progressbar')).toHaveAttribute(
     'max',
-    '19',
+    '18',
   );
   const viewport = page.viewportSize();
   if (viewport && viewport.width < 500) {
@@ -87,17 +79,12 @@ test('new participant explores a starter, skips judgment, selects evidence and s
   await page.getByRole('button', { name: 'Submit issue', exact: true }).click();
   await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+$/);
   await expect(tour(page)).toContainText('Your example is shared');
-  await next(page).click();
-  await expect(page).toHaveURL('/');
   await expect(tour(page)).toContainText('Step 6 of 6');
-  await expect
-    .poll(async () => {
-      const a = await tour(page).boundingBox(),
-        b = await page.locator('#principles-heading').boundingBox();
-      return !!a && !!b && a.y + a.height < b.y;
-    })
-    .toBe(true);
-  await page.screenshot({ path: info.outputPath('tutorial-reference.png') });
+  await next(page).click();
+  await next(page).click();
+  await next(page).click();
+  await expect(tour(page)).toContainText('Explain your view');
+  await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+$/);
   await tour(page).getByRole('button', { name: 'Finish', exact: true }).click();
   await expect(tour(page)).toHaveCount(0);
 });
@@ -107,8 +94,9 @@ test('missing starters are graceful, skipping creates nothing, returning users s
   const email = 'tour-' + randomUUID() + '@fixtures.invalid';
   await signin(page, email, '/');
   await tour(page).getByRole('button', { name: 'Start tour' }).click();
-  await expect(tour(page)).toContainText('Starter examples are being curated');
-  await tour(page).getByRole('button', { name: 'Skip example' }).click();
+  await expect(tour(page)).toContainText('Step 2 of 6');
+  await next(page).click();
+  await expect(tour(page)).toContainText('Step 3 of 6');
   await page
     .getByRole('navigation')
     .getByRole('link', { name: 'All Issues' })
@@ -116,8 +104,7 @@ test('missing starters are graceful, skipping creates nothing, returning users s
   await next(page).click();
   await next(page).click();
   await tour(page).getByRole('button', { name: 'Skip creating' }).click();
-  await expect(tour(page)).toContainText('Step 6 of 6');
-  await tour(page).getByRole('button', { name: 'Finish' }).click();
+  await expect(tour(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Account', exact: true }).click();
   await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
   await signin(page, email, '/');
@@ -130,4 +117,30 @@ test('missing starters are graceful, skipping creates nothing, returning users s
   expect(
     (await (await page.request.get('/api/issues/overview')).json()).total,
   ).toBe(26);
+});
+
+test('home hero is centered and issue Charter references start collapsed', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('.home-hero .hero-content')).toHaveCSS(
+    'text-align',
+    'center',
+  );
+  await page.goto('/issues');
+  await expect(
+    page.getByRole('link', { name: 'Try your own example', exact: true }),
+  ).toHaveCount(0);
+  await page.goto('/issues/eeeeeeee-0000-4000-8000-000000000001');
+  await expect(
+    page.getByRole('link', { name: 'Try your own example', exact: true }),
+  ).toHaveCount(0);
+  const reference = page.locator('.issue-charter-reference');
+  await expect(reference).toHaveJSProperty('open', false);
+  await expect(reference.locator('p')).not.toBeVisible();
+  await reference.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(reference.locator('p')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(reference).toHaveJSProperty('open', false);
 });

@@ -176,5 +176,5 @@ export function validateBehavior(
   value: unknown,
 ): asserts value is 'good' | 'bad' {
   if (value !== 'good' && value !== 'bad')
-    throw new Error('Choose wanted or unwanted behavior.');
+    throw new Error('Choose Good response or Bad response.');
 }

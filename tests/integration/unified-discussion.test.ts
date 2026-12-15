@@ -68,7 +68,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         await db.end();
       }
     });
-    it('merges every stored stance while withholding commenter votes before the viewer votes', async () => {
+    it('merges every stored stance and exposes current comment alignment while masking aggregate counts', async () => {
       await role();
       const summary = (
         await db.query(
@@ -80,12 +80,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         comment_count: 11,
         root_count: 11,
         total_comments: 11,
+        can_view_results: false,
+        upvotes: 0,
+        downvotes: 0,
       });
       expect(summary.preview).toHaveLength(2);
       expect(summary.threads.wanted.preview).toEqual([]);
       expect(summary.threads.unwanted.preview).toEqual([]);
       expect(
-        (await comments()).items.every((c: any) => c.author_vote === null),
+        (await comments()).items.every(
+          (c: any) => c.author_vote === (c.author === 'JC' ? 1 : -1),
+        ),
       ).toBe(true);
     });
     it('paginates all stances together with initials and current votes, without account IDs or names', async () => {
@@ -114,7 +119,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
     it('reflects switched/withdrawn votes instead of inferring alignment from comment stance', async () => {
       await role(a);
       await db.query('select public.vote_case($1,-1::smallint)', [issue]);
-      await role(reader);
+      await role();
       expect(
         (await comments()).items
           .filter((c: any) => c.author === 'JC')
@@ -122,7 +127,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       ).toBe(true);
       await role(a);
       await db.query('select public.vote_case($1,0::smallint)', [issue]);
-      await role(reader);
+      await role();
       expect(
         (await comments()).items
           .filter((c: any) => c.author === 'JC')
@@ -131,6 +136,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
     });
     it('preserves replies to legacy wanted roots and idempotent posting through the shared interface', async () => {
       const reply = randomUUID();
+      await role(reader);
       await db.query(
         "select public.post_case_comment($1,$2,'A shared reply',$3,'general')",
         [issue, reply, roots[0]],
@@ -152,6 +158,54 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         author_vote: 1,
         body: 'A shared reply',
       });
+    });
+    it('updates all roots and replies for anonymous readers when their author switches or withdraws a ballot', async () => {
+      const reply = randomUUID();
+      await role(a);
+      // Legacy labels cannot override the public, vote-derived alignment.
+      await db.query(
+        "select public.post_labeled_comment($1,$2,'A new explanation',$3,'mixed')",
+        [issue, reply, roots[0]],
+      );
+      for (const value of [1, -1, 0]) {
+        await role(a);
+        await db.query('select public.vote_case($1,$2::smallint)', [
+          issue,
+          value,
+        ]);
+        await role();
+        const rootsPage = await comments();
+        const repliesPage = (
+          await db.query('select public.discussion_comments($1,$2) as data', [
+            issue,
+            roots[0],
+          ])
+        ).rows[0].data;
+        const own = [...rootsPage.items, ...repliesPage.items].filter(
+          (c) => c.author === 'JC',
+        );
+        expect(own.length).toBeGreaterThan(1);
+        expect(own.every((c) => c.author_vote === value)).toBe(true);
+        expect(own.every((c) => !('label' in c))).toBe(true);
+        expect(
+          repliesPage.items.find((c: { id: string }) => c.id === reply)
+            .author_vote,
+        ).toBe(value);
+        const summary = (
+          await db.query(
+            'select public.case_discussions(array[$1::uuid]) as data',
+            [issue],
+          )
+        ).rows[0].data[0];
+        expect(summary).toMatchObject({
+          can_view_results: false,
+          upvotes: 0,
+          downvotes: 0,
+        });
+        expect(JSON.stringify([rootsPage, repliesPage])).not.toMatch(
+          /user_id|owner_id|@unified|Jane|Citizen/,
+        );
+      }
     });
   },
 );

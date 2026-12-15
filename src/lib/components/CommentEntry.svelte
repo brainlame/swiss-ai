@@ -39,15 +39,6 @@
         vote={comment.author_vote}
       />{/if}
   </div>
-  {#if comment.label && !comment.is_hidden}<span
-      class="comment-label"
-      class:good={comment.label === 'wanted'}
-      >{comment.label === 'wanted'
-        ? 'Wanted behavior'
-        : comment.label === 'unwanted'
-          ? 'Unwanted behavior'
-          : 'Mixed / depends'}</span
-    >{/if}
   <p class="comment-body" class:muted={comment.is_deleted}>
     {comment.is_hidden
       ? 'Comment hidden by moderation'

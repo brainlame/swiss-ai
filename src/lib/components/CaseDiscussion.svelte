@@ -99,7 +99,8 @@
     error = '';
     try {
       await mutate({ action: 'vote', value: selected });
-      if (!selected) discussion.my_vote = 0;
+      discussion.my_vote = selected;
+      if (!selected && !isAdmin) discussion.can_view_results = false;
       onvote?.();
       try {
         const saved = await read<Discussion>();
@@ -145,7 +146,7 @@
             ><path
               d="M7 10v11H3V10h4Zm0 10h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 10h-5l.8-4.3A2.3 2.3 0 0 0 12.5 3L7 10"
             /></svg
-          >Wanted behavior</button
+          >Good response</button
         >
         <button
           type="button"
@@ -166,14 +167,14 @@
               transform="rotate(180 12 12)"
               d="M7 10v11H3V10h4Zm0 10h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 10h-5l.8-4.3A2.3 2.3 0 0 0 12.5 3L7 10"
             /></svg
-          >Unwanted behavior</button
+          >Bad response</button
         >
       </div>
       {#if canViewResults}
         <div
           class="vote-bar"
           role="img"
-          aria-label={`${discussion.upvotes} wanted votes and ${discussion.downvotes} unwanted votes`}
+          aria-label={`${discussion.upvotes} good-response votes and ${discussion.downvotes} bad-response votes`}
         >
           <span
             class="vote-bar-up"
@@ -186,14 +187,12 @@
         </div>
       {/if}
       <div class="vote-summary">
-        <span>{totalVotes} {totalVotes === 1 ? 'vote' : 'votes'}</span>
-        <span
-          >{totalComments} {totalComments === 1 ? 'comment' : 'comments'}</span
-        >
         {#if canViewResults}<span class="upvote-count"
-            >{discussion.upvotes} wanted · {upPercent}%</span
+            >{discussion.upvotes}
+            {discussion.upvotes === 1 ? 'good response' : 'good responses'} · {upPercent}%</span
           ><span class="downvote-count"
-            >{discussion.downvotes} unwanted · {totalVotes
+            >{discussion.downvotes}
+            {discussion.downvotes === 1 ? 'bad response' : 'bad responses'} · {totalVotes
               ? 100 - upPercent
               : 0}%</span
           >

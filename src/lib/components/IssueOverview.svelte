@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { snapshot } from '$app/navigation';
   import { onMount, untrack } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import type { IssueOverview } from '#lib/issue-overview.js';
@@ -76,6 +77,28 @@
       controller?.abort();
     };
   });
+  let expanded = $state(false);
+  onMount(() => {
+    let saved: string | null = null;
+    try {
+      saved = sessionStorage.getItem('issue-topics-expanded');
+    } catch {
+      /* Optional UI preference. */
+    }
+    expanded =
+      saved === null
+        ? matchMedia('(min-width:768px)').matches
+        : saved === 'true';
+  });
+  function toggleOverview(event: MouseEvent) {
+    event.preventDefault();
+    expanded = !expanded;
+    try {
+      sessionStorage.setItem('issue-topics-expanded', String(expanded));
+    } catch {
+      /* Browsing works without storage. */
+    }
+  }
   let selectedTopic = $state<string | null>(null);
   const selected = $derived(
     overview?.topics?.find((t) => t.id === selectedTopic),
@@ -100,8 +123,12 @@
   const segments = $derived(
     overview
       ? [
-          { label: 'Wanted', value: overview.behaviors.good, key: 'good' },
-          { label: 'Unwanted', value: overview.behaviors.bad, key: 'bad' },
+          {
+            label: 'Good response',
+            value: overview.behaviors.good,
+            key: 'good',
+          },
+          { label: 'Bad response', value: overview.behaviors.bad, key: 'bad' },
           {
             label: 'Unclassified',
             value: overview.behaviors.unclassified,
@@ -110,137 +137,152 @@
         ]
       : [],
   );
+  snapshot({
+    id: 'issue-topic-overview',
+    capture: () => ({
+      topicPage,
+      selectedTopic,
+    }),
+    restore: (saved) => {
+      topicPage = saved.topicPage;
+      selectedTopic = saved.selectedTopic;
+    },
+  });
 </script>
 
-<section class="issue-overview" aria-labelledby="overview-title">
-  <div class="overview-heading">
-    <h2 id="overview-title">The bigger picture</h2>
-    <div class="overview-update">
-      <span class="live-status" class:delayed role="status"
-        ><i aria-hidden="true"></i>{delayed
-          ? 'Updates delayed'
-          : live
-            ? 'Live'
-            : 'Auto-updating'}</span
-      >
-      <button
-        type="button"
-        class="comment-action"
-        disabled={!ready || busy}
-        onclick={() => void refresh()}
-        aria-label={delayed ? 'Retry overview' : 'Refresh overview'}
-        >{busy ? 'Updating…' : delayed ? 'Retry' : 'Refresh'}</button
-      >
-    </div>
-  </div>
-  {#if overview}
-    <div class="overview-charts">
-      <figure class="topic-chart">
-        <figcaption>
-          <h3>Where ideas gather</h3>
-          <p>Topics ranked by number of issues.</p>
-        </figcaption>
-        <ol
-          class="topic-leaderboard"
-          id="topic-leaderboard"
-          start={topicOffset + 1}
-          aria-label="Topic leaderboard"
-          role="list"
+<details class="overview-disclosure" data-ready={ready} bind:open={expanded}>
+  <summary onclick={toggleOverview}><span>Explore topics</span> </summary>
+  <section class="issue-overview" aria-labelledby="overview-title">
+    <div class="overview-heading">
+      <div class="overview-update">
+        <span class="live-status" class:delayed role="status"
+          ><i aria-hidden="true"></i>{delayed
+            ? 'Updates delayed'
+            : live
+              ? 'Live'
+              : 'Auto-updating'}</span
         >
-          {#each visibleTopics as topic, index (topic.id)}
-            <li in:fly={{ y: 4, duration: reducedMotion ? 0 : 140 }}>
-              <button
-                type="button"
-                class="topic-row"
-                disabled={!ready}
-                class:chosen={selectedTopic === topic.id}
-                aria-pressed={selectedTopic === topic.id}
-                aria-controls="selected-topic"
-                aria-label={topic.name +
-                  ': ' +
-                  topic.count +
-                  (topic.count === 1 ? ' issue' : ' issues')}
-                onclick={() =>
-                  (selectedTopic =
-                    selectedTopic === topic.id ? null : topic.id)}
-              >
-                <span class="topic-rank" aria-hidden="true"
-                  >{topicOffset + index + 1}</span
+        <button
+          type="button"
+          class="comment-action"
+          disabled={!ready || busy}
+          onclick={() => void refresh()}
+          aria-label={delayed ? 'Retry overview' : 'Refresh overview'}
+          >{busy ? 'Updating…' : delayed ? 'Retry' : 'Refresh'}</button
+        >
+      </div>
+    </div>
+    {#if overview}
+      <div class="overview-charts">
+        <figure class="topic-chart">
+          <figcaption>
+            <h3>Where ideas gather</h3>
+            <p>Topics ranked by number of issues.</p>
+          </figcaption>
+          <ol
+            class="topic-leaderboard"
+            id="topic-leaderboard"
+            start={topicOffset + 1}
+            aria-label="Topic leaderboard"
+            role="list"
+          >
+            {#each visibleTopics as topic, index (topic.id)}
+              <li in:fly={{ y: 4, duration: reducedMotion ? 0 : 140 }}>
+                <button
+                  type="button"
+                  class="topic-row"
+                  disabled={!ready}
+                  class:chosen={selectedTopic === topic.id}
+                  aria-pressed={selectedTopic === topic.id}
+                  aria-controls="selected-topic"
+                  aria-label={topic.name +
+                    ': ' +
+                    topic.count +
+                    (topic.count === 1 ? ' issue' : ' issues')}
+                  onclick={() =>
+                    (selectedTopic =
+                      selectedTopic === topic.id ? null : topic.id)}
                 >
-                <span class="topic-name">{topic.name}</span>
-                <strong class="topic-count"
-                  >{topic.count.toLocaleString('en')}</strong
+                  <span class="topic-rank" aria-hidden="true"
+                    >{topicOffset + index + 1}</span
+                  >
+                  <span class="topic-name">{topic.name}</span>
+                  <strong class="topic-count"
+                    >{topic.count.toLocaleString('en')}</strong
+                  >
+                </button>
+              </li>
+            {:else}
+              <li class="muted">Topics will appear as issues are shared.</li>
+            {/each}
+          </ol>
+          {#if rankedTopics.length}
+            <div class="topic-pagination">
+              <span role="status" aria-live="polite" aria-atomic="true">
+                {topicOffset + 1}–{Math.min(
+                  topicOffset + 5,
+                  rankedTopics.length,
+                )} of
+                {rankedTopics.length} topics
+              </span>
+              <div class="topic-page-buttons">
+                <button
+                  type="button"
+                  aria-label="Previous five topics"
+                  aria-controls="topic-leaderboard"
+                  disabled={!ready || currentTopicPage === 0}
+                  onclick={() => (topicPage = currentTopicPage - 1)}
+                  ><svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"><path d="m6 15 6-6 6 6" /></svg
+                  ></button
                 >
-              </button>
-            </li>
-          {:else}
-            <li class="muted">Topics will appear as issues are shared.</li>
-          {/each}
-        </ol>
-        {#if rankedTopics.length}
-          <div class="topic-pagination">
-            <span role="status" aria-live="polite" aria-atomic="true">
-              {topicOffset + 1}–{Math.min(topicOffset + 5, rankedTopics.length)} of
-              {rankedTopics.length} topics
-            </span>
-            <div class="topic-page-buttons">
-              <button
-                type="button"
-                aria-label="Previous five topics"
-                aria-controls="topic-leaderboard"
-                disabled={!ready || currentTopicPage === 0}
-                onclick={() => (topicPage = currentTopicPage - 1)}
-                ><svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"><path d="m6 15 6-6 6 6" /></svg
-                ></button
-              >
-              <button
-                type="button"
-                aria-label="Next five topics"
-                aria-controls="topic-leaderboard"
-                disabled={!ready || currentTopicPage === lastTopicPage}
-                onclick={() => (topicPage = currentTopicPage + 1)}
-                ><svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg
-                ></button
-              >
-            </div>
-          </div>
-        {/if}
-        <div id="selected-topic" aria-live="polite" aria-atomic="true">
-          {#if selected}
-            {#key selected.id}
-              <div
-                class="topic-detail"
-                in:fade={{ duration: reducedMotion ? 0 : 160 }}
-              >
-                <strong>{selected.name}</strong>
-                <span
-                  >{selected.count}
-                  {selected.count === 1 ? 'issue' : 'issues'}</span
+                <button
+                  type="button"
+                  aria-label="Next five topics"
+                  aria-controls="topic-leaderboard"
+                  disabled={!ready || currentTopicPage === lastTopicPage}
+                  onclick={() => (topicPage = currentTopicPage + 1)}
+                  ><svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg
+                  ></button
                 >
               </div>
-            {/key}
+            </div>
           {/if}
-        </div>
-      </figure>
-      <!-- What stands out (temporarily hidden)
+          <div id="selected-topic" aria-live="polite" aria-atomic="true">
+            {#if selected}
+              {#key selected.id}
+                <div
+                  class="topic-detail"
+                  in:fade={{ duration: reducedMotion ? 0 : 160 }}
+                >
+                  <strong>{selected.name}</strong>
+                  <span
+                    >{selected.count}
+                    {selected.count === 1 ? 'issue' : 'issues'}</span
+                  >
+                </div>
+              {/key}
+            {/if}
+          </div>
+        </figure>
+        <!-- What stands out (temporarily hidden)
       <figure class="behavior-chart">
         <figcaption>
           <h3>What stands out</h3>
@@ -293,15 +335,16 @@
         </div>
       </figure>
       -->
-    </div>
-    <!-- <p class="overview-caption">
+      </div>
+      <!-- <p class="overview-caption">
       All published issues{overview.total === 0
         ? ' · Your first contribution starts the picture.'
         : ' · Bigger circles mean more issues.'}
     </p> -->
-  {:else}
-    <div class="overview-unavailable">
-      <p>The overview is unavailable. You can still browse issues below.</p>
-    </div>
-  {/if}
-</section>
+    {:else}
+      <div class="overview-unavailable">
+        <p>The overview is unavailable. You can still browse issues below.</p>
+      </div>
+    {/if}
+  </section>
+</details>

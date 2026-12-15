@@ -43,23 +43,20 @@
       body: unknown,
     ) => Promise<{ saved: boolean; id: string; comment?: Comment | null }>;
   } = $props();
-  const label = $derived(
-    side === 'wanted'
-      ? 'Add a wanted reason'
-      : side === 'unwanted'
-        ? 'Add an unwanted reason'
-        : 'Add a comment',
-  );
+  const label = 'Add a comment';
   const fieldId = $derived(side + '-' + caseId);
   let discussion = $state<ThreadSummary>(untrack(() => initial));
   let comments = $state<Comment[]>(untrack(() => initial?.preview ?? []));
   let postedRoots = $state<Comment[]>([]);
+  // Only ownership from the server can identify the viewer's own comments.
+  // Apply the current ballot to roots and replies without discarding pagination.
+  function displayComment(comment: Comment): Comment {
+    return comment.can_delete && !comment.is_hidden
+      ? { ...comment, author_vote: currentVote }
+      : comment;
+  }
   const visibleRoots = $derived(
-    appendComments(comments, postedRoots).map((c) =>
-      c.can_delete
-        ? { ...c, author_vote: currentVote || (isAdmin ? (0 as const) : null) }
-        : c,
-    ),
+    appendComments(comments, postedRoots).map(displayComment),
   );
   let expanded = $state(false),
     moreRoots = $state(false),
@@ -69,26 +66,16 @@
     notice = $state('');
   let refreshing = $state(false),
     posting = $state(false);
-  let commentLabel = $state('');
-  let labelTouched = $state(false);
-  $effect(() => {
-    if (!labelTouched && !draft.trim())
-      commentLabel =
-        currentVote === 1 ? 'wanted' : currentVote === -1 ? 'unwanted' : '';
-  });
   let draft = $state(''),
     pendingId = '',
-    pendingBody = '',
-    pendingLabel = '';
-  let replyLabel = $state('');
+    pendingBody = '';
   let replyParent = $state<string | null>(null),
     replyDraft = $state(''),
     replying = $state(false),
     replyError = $state('');
   let replyId = '',
     replyBody = '',
-    replyTarget = '',
-    replyPendingLabel = '';
+    replyTarget = '';
   type Replies = {
     items: Comment[];
     posted: Comment[];
@@ -105,11 +92,9 @@
   $effect(() => {
     const incoming = initial;
     discussion = incoming;
-    comments = incoming?.preview ?? [];
-    expanded = false;
-    threads = {};
-    rootsError = '';
-    error = '';
+    untrack(() => {
+      if (!expanded) comments = incoming?.preview ?? [];
+    });
   });
   async function refresh() {
     discussion = threadSummary(await read<Discussion>(), side);
@@ -201,8 +186,6 @@
     }
     if (replying) return;
     replyParent = parent;
-    replyLabel =
-      currentVote === 1 ? 'wanted' : currentVote === -1 ? 'unwanted' : '';
     replyDraft = '';
     replyError = '';
     replyId = '';
@@ -221,10 +204,9 @@
       return;
     }
     const body = draft.trim();
-    if (!pendingId || pendingBody !== body || pendingLabel !== commentLabel) {
+    if (!pendingId || pendingBody !== body) {
       pendingId = newId();
       pendingBody = body;
-      pendingLabel = commentLabel;
     }
     posting = true;
     try {
@@ -234,12 +216,10 @@
         body,
         parent: null,
         stance: side,
-        label: commentLabel || null,
       });
       if (saved.comment)
         postedRoots = appendComments(postedRoots, [saved.comment]);
       draft = '';
-      labelTouched = false;
       pendingId = '';
       notice = 'Comment posted.';
       try {
@@ -267,16 +247,10 @@
     }
     const body = replyDraft.trim(),
       parent = replyParent;
-    if (
-      !replyId ||
-      replyBody !== body ||
-      replyTarget !== parent ||
-      replyPendingLabel !== replyLabel
-    ) {
+    if (!replyId || replyBody !== body || replyTarget !== parent) {
       replyId = newId();
       replyBody = body;
       replyTarget = parent;
-      replyPendingLabel = replyLabel;
     }
     replying = true;
     try {
@@ -286,7 +260,6 @@
         body,
         parent,
         stance: side,
-        label: replyLabel || null,
       });
       replyDraft = '';
       replyId = '';
@@ -372,24 +345,7 @@
         required
         disabled={posting}
         aria-describedby={'comment-help-' + fieldId}></textarea>
-      <label class="comment-label-select"
-        >Comment label <span class="helper"
-          >Optional · independent of your vote</span
-        ><select
-          bind:value={commentLabel}
-          onchange={() => (labelTouched = true)}
-          disabled={posting}
-          ><option value="wanted">Wanted behavior</option><option
-            value="unwanted">Unwanted behavior</option
-          ><option value="mixed">Mixed / depends</option><option value=""
-            >No label</option
-          ></select
-        ></label
-      >
       <div class="comment-composer-footer">
-        <span id={'comment-help-' + fieldId} class="helper"
-          >Comments are real, public contributions.</span
-        >
         <button
           type="submit"
           class="button small-button"
@@ -453,7 +409,7 @@
             id={'replies-' + comment.id}
           >
             {#each threads[comment.id].items as reply (reply.id)}<CommentEntry
-                comment={reply}
+                comment={displayComment(reply)}
                 {now}
                 {signedIn}
                 {isAdmin}
@@ -486,7 +442,7 @@
                   : 'Show more replies'}</button
               >{/if}
             {#each threads[comment.id].posted as reply (reply.id)}<CommentEntry
-                comment={reply}
+                comment={displayComment(reply)}
                 {now}
                 {signedIn}
                 {isAdmin}
@@ -516,15 +472,6 @@
             {#if replyError}<p role="alert" class="discussion-error">
                 {replyError}
               </p>{/if}
-            <label
-              >Reply label <select bind:value={replyLabel} disabled={replying}
-                ><option value="wanted">Wanted behavior</option><option
-                  value="unwanted">Unwanted behavior</option
-                ><option value="mixed">Mixed / depends</option><option value=""
-                  >No label</option
-                ></select
-              ></label
-            >
             <div class="reply-composer-actions">
               <button
                 type="button"

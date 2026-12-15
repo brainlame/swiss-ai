@@ -52,7 +52,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
       ).rows[0].item;
       expect(result).toMatchObject({
         body: 'Synthetic explanation',
-        label: 'mixed',
+        author_vote: 0,
       });
       await db.query('savepoint direct');
       await expect(

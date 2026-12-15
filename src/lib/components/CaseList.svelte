@@ -242,10 +242,7 @@
   />{/if}
 {#if !data.mine}
   <div class="admin-issue-controls">
-    <a class="button secondary" href="/my-issues">My Issues</a><a
-      class="button secondary"
-      href="/chatbot">Try your own example</a
-    >
+    <a class="button secondary" href="/my-issues">My Issues</a>
     {#if data.isAdmin}<a href="/moderation">Moderation</a><a href="/starters"
         >Curate examples</a
       >{/if}

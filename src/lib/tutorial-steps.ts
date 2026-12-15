@@ -1,4 +1,4 @@
-// Shared copy for the existing tutorial, review and tests. Actions never run on behalf of a participant.
+// Tutorial follows the real navigation; actions remain participant-controlled.
 export const tutorialSteps = {
   welcome: {
     number: 1,
@@ -6,74 +6,56 @@ export const tutorialSteps = {
     target: '',
     text: 'The Apertus Charter describes expectations for AI behavior. This project, associated with Apertus, explores what people want in real situations—including disagreements and exceptions. Your contributions may inform later work, but do not automatically change the official Charter or train a model.',
   },
-  starter: {
+  reference: {
     number: 2,
-    title: 'Explore an example',
-    target: '[data-tour="starter-open"]',
-    text: 'Open a starter example with View issue. These examples invite discussion; selection is not an endorsement.',
-  },
-  evidence: {
-    number: 2,
-    title: 'Read the conversation',
-    target: '[data-tour="evidence"] .evidence-heading',
-    text: 'Read the attached messages as evidence of what happened. Consider the situation and what you would want the AI to do.',
-  },
-  judgment: {
-    number: 3,
-    title: 'Share a judgment',
-    target: '[data-tour="judgment"]',
-    text: 'Wanted behavior means you would want the AI to respond this way; unwanted means you would not. Votes are real contributions. You can continue without voting.',
-  },
-  comment: {
-    number: 3,
-    title: 'Explain your view',
-    target: '[data-tour="comment-guidance"]',
-    text: 'Why did you judge this response this way? What would you prefer the AI to do instead? The optional comment label is independent of your vote. Comments are public, real contributions; you can skip writing one.',
+    title: 'The Charter is a reference',
+    target: '#principles-heading',
+    text: 'Explore the stored Apertus Charter articles on Home. Select an article title to expand its full text and select it again to collapse. Contributions can also raise concerns beyond these articles.',
   },
   more: {
-    number: 4,
+    number: 3,
     title: 'Explore more',
     target: '[data-tour="issues-tab"]',
     text: 'Open All Issues to explore more situations.',
   },
   filters: {
-    number: 4,
+    number: 3,
     title: 'Find related issues',
     target: '[data-tour="issue-filters"]',
     text: 'Search, choose a topic, or change the sort order. Filters apply immediately.',
   },
   list: {
-    number: 4,
+    number: 3,
     title: 'A closer look',
     target: '[data-tour="issue-list"]',
-    text: 'Each summary opens a full issue with its evidence, judgments, and comments. Your place is kept when you return.',
+    text: 'Previews show preferred behavior. Select View issue for evidence, Good response / Bad response voting, and comments. Your place is kept when you return.',
   },
   chatbot: {
-    number: 5,
+    number: 4,
     title: 'Try your own example',
     target: '[data-tour="chat-tab"]',
     text: 'Open Chatbot to explore a situation from your own life. Your current conversation will stay as it is.',
   },
   message: {
-    number: 5,
+    number: 4,
     title: 'Start a conversation',
     target: '[data-tour="message"]',
     text: 'Type “hi” or any message, then tap Send. This is a simulated chatbot. Nothing is submitted as an issue yet.',
   },
   attach: {
-    number: 5,
+    number: 4,
     title: 'Choose a moment',
     target: '[data-tour="attach"]',
     text: 'Select Submit an issue to choose the part of your conversation you want to share.',
   },
   selection: {
-    number: 5,
+    number: 4,
     title: 'Select the evidence',
     target: '[data-tour="selection"]',
     text: 'Choose First exchange and Last exchange. All highlighted messages between them will be attached, including both ends.',
   },
   continue: {
-    number: 5,
+    number: 4,
     title: 'Continue to the form',
     target: '[data-tour="continue"]',
     text: 'Select Continue to issue. The selected conversation becomes read-only evidence. You can return to Chatbot to revise the selection.',
@@ -82,7 +64,7 @@ export const tutorialSteps = {
     number: 5,
     title: 'Your judgment',
     target: '[data-tour="behavior"]',
-    text: 'Choose wanted or unwanted behavior. This is your view of the example; others can disagree.',
+    text: 'Choose Good response or Bad response. This is your view of the example; others can disagree.',
   },
   description: {
     number: 5,
@@ -103,15 +85,27 @@ export const tutorialSteps = {
     text: 'Submit issue publishes a real contribution with your selected chat. Check it for personal information first. Only practicing? Choose Skip creating.',
   },
   created: {
-    number: 5,
-    title: 'Your example is shared',
-    target: '',
-    text: 'Your issue is now available for others to judge and discuss. Next, find the optional Charter reference.',
-  },
-  reference: {
     number: 6,
-    title: 'The Charter is a reference',
-    target: '#principles-heading',
-    text: 'Explore the stored Apertus Charter articles on Home. Select an article title to expand its full text and select it again to collapse. Contributions can also raise concerns beyond these articles.',
+    title: 'Your example is shared',
+    target: '[data-tour="evidence"] .evidence-heading',
+    text: 'This is your published issue. Review your attached conversation and description below. Others can now judge the response and discuss it.',
+  },
+  evidence: {
+    number: 6,
+    title: 'Read the conversation',
+    target: '[data-tour="evidence"] .evidence-heading',
+    text: 'Read the attached messages as evidence of what happened. Consider the situation and what you would want the AI to do.',
+  },
+  judgment: {
+    number: 6,
+    title: 'Share a judgment',
+    target: '[data-tour="judgment"]',
+    text: 'Vote Good response if you would want the AI to respond this way, or Bad response if you would not. Votes are real contributions. You can continue without voting.',
+  },
+  comment: {
+    number: 6,
+    title: 'Explain your view',
+    target: '[data-tour="comment-guidance"]',
+    text: 'Why did you judge this response this way? What would you prefer the AI to do instead? The thumb beside each comment shows its author’s current vote. Comments are public, real contributions; you can skip writing one.',
   },
 } as const;

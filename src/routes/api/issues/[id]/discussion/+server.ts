@@ -103,23 +103,18 @@ export const POST = async ({ params, url, locals, request }) => {
         (typeof body.parent !== 'string' || !UUID.test(body.parent)))
     )
       error(400, 'Invalid comment or thread.');
-    if (
-      body.label !== undefined &&
-      body.label !== null &&
-      !['wanted', 'unwanted', 'mixed'].includes(body.label)
-    )
-      error(400, 'Choose a valid comment label.');
+    if (body.label !== undefined && body.label !== null)
+      error(
+        400,
+        'Comment alignment follows your vote. Choose Good response or Bad response above.',
+      );
     rpc = 'post_labeled_comment';
     args = {
       p_case: params.id,
       p_id: body.id,
       p_body: body.body,
       p_parent: body.parent,
-      p_label:
-        body.label ??
-        (body.stance === 'wanted' || body.stance === 'unwanted'
-          ? body.stance
-          : null),
+      p_label: null,
     };
   } else if (body.action === 'delete') {
     if (typeof body.id !== 'string' || !UUID.test(body.id))

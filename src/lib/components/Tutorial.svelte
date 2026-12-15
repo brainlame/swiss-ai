@@ -10,9 +10,10 @@
   type Step = keyof typeof steps;
   const bubbleOrder = Object.keys(steps) as Step[];
   const nextStep: Partial<Record<Step, Step>> = {
+    created: 'evidence',
+    reference: 'more',
     evidence: 'judgment',
     judgment: 'comment',
-    comment: 'more',
     filters: 'list',
     list: 'chatbot',
     selection: 'continue',
@@ -82,7 +83,6 @@
   afterNavigate(({ to }) => {
     const path = to?.url.pathname;
     if (step === 'chatbot' && path === '/chatbot') advance('message');
-    if (step === 'starter' && path?.startsWith('/issues/')) advance('evidence');
     if (stepsForAttachment.has(step ?? '') && path === '/submit')
       advance('behavior');
     if (step === 'more' && path === '/issues') advance('filters');
@@ -98,7 +98,11 @@
       if (step === 'attach') advance('selection');
     };
     const saved = () => {
-      if (current?.number === 5) advance('created');
+      if (
+        step &&
+        ['behavior', 'description', 'improvement', 'submit'].includes(step)
+      )
+        advance('created');
     };
     window.addEventListener('tutorial:replay', replay);
     window.addEventListener('tutorial:reply', reply);
@@ -113,11 +117,7 @@
   });
 
   function findTarget(selector: string) {
-    const node =
-      document.querySelector<HTMLElement>(selector) ??
-      (step === 'starter'
-        ? document.querySelector<HTMLElement>('[data-tour="starters"]')
-        : null);
+    const node = document.querySelector<HTMLElement>(selector);
     // The same field IDs also appear on the edit screen.
     if (
       ['behavior', 'description', 'improvement', 'submit'].includes(
@@ -147,7 +147,7 @@
     const below = rect ? rect.bottom + padding : center;
     const above = rect ? rect.top - h - padding : center;
     const y =
-      step === 'reference' || step === 'starter'
+      step === 'reference'
         ? above
         : below <= maxTop
           ? below
@@ -256,25 +256,19 @@
       {current.title}
     </h2>
     <p id="tutorial-instructions">
-      {step === 'starter' && !page.data.starters?.items?.length
-        ? 'Starter examples are being curated. Browse All Issues to read an example, or continue to learn how to make your own.'
-        : current.text}
+      {current.text}
     </p>
     {#if current.target && !target}
       <p>The highlighted control is unavailable here.</p>
     {/if}
     <div class="tutorial-actions">
       {#if step === 'welcome'}
-        <button class="button" type="button" onclick={() => goHome('starter')}
+        <button class="button" type="button" onclick={() => goHome('reference')}
           >Start tour</button
         >
-      {:else if step === 'reference'}
+      {:else if step === 'comment'}
         <button class="button" type="button" onclick={() => close('finished')}
           >Finish</button
-        >
-      {:else if step === 'created'}
-        <button class="button" type="button" onclick={() => goHome('reference')}
-          >Next</button
         >
       {:else if nextStep[step]}
         <button
@@ -290,33 +284,29 @@
           class="button"
           type="button"
           onclick={() => {
-            if (current.number === 5) void goHome('reference');
+            if (current.number === 4 || current.number === 5) close('skipped');
             else
               advance(
-                step === 'starter'
-                  ? 'more'
-                  : step === 'more'
-                    ? 'chatbot'
-                    : 'reference',
+                step === 'more'
+                  ? 'filters'
+                  : step === 'created'
+                    ? 'judgment'
+                    : 'comment',
               );
           }}>Continue</button
         >
       {/if}
-      {#if step === 'starter'}<button
-          class="text-button"
-          onclick={() => advance('more')}>Skip example</button
-        >{/if}
       {#if step === 'more' && !target}<a href="/issues">Browse All Issues</a
         >{/if}
-      {#if target && !['reference', 'starter', 'evidence', 'filters', 'list'].includes(step)}<button
+      {#if target && !['reference', 'created', 'evidence', 'filters', 'list'].includes(step)}<button
           type="button"
           class="text-button tutorial-focus"
           onclick={focusControl}>Go to highlighted control</button
         >{/if}
-      {#if current.number === 5 && step !== 'created'}<button
+      {#if current.number === 4 || current.number === 5}<button
           class="text-button"
           type="button"
-          onclick={() => goHome('reference')}>Skip creating</button
+          onclick={() => close('skipped')}>Skip creating</button
         >{/if}
     </div>
   </aside>

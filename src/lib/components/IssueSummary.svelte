@@ -41,31 +41,19 @@
 
 <article class="case-card issue-summary" aria-label="Citizen issue">
   <div class="case-card-top">
-    {#if item.is_sample}<span class="sample-label">Sample issue</span>{/if}<span
-      class="behavior-label"
-      class:good={item.behavior === 'good'}>{behaviorLabel(item.behavior)}</span
-    >{#if item.constitution_number}<span class="pill"
-        >Article {item.constitution_number}</span
-      >{/if}
+    <span class="behavior-label" class:good={item.behavior === 'good'}
+      >{behaviorLabel(item.behavior)}</span
+    >
   </div>
-  <h2><a {href} onclick={open}>{short(item.description, 90)}</a></h2>
-  <p>{short(item.description, 220)}</p>
+  <p class="issue-preview-label">Preferred behavior</p>
+  <h2><a {href} onclick={open}>{short(item.improvement, 240)}</a></h2>
   <div class="case-meta">
     <span class="profile-identity"
       ><Avatar src={item.avatar_url} />{item.author ?? 'Name not set'}</span
     ><time datetime={item.created_at}>{date(item.created_at)}</time>
   </div>
-  {#if item.discussion}<p class="helper">
-      {item.discussion.total_votes ?? 0} votes · {item.discussion
-        .total_comments ?? 0} comments
-    </p>{/if}
-  {#if item.discussion?.can_view_results}<p class="vote-summary">
-      <span class="upvote-count">{item.discussion.upvotes} wanted</span><span
-        class="downvote-count">{item.discussion.downvotes} unwanted</span
-      >
-    </p>{/if}
   {#if item.status === 'deleting'}<p class="notice">Deletion pending</p>{/if}
-  <div class="case-card-footer">
+  <div class="case-card-footer issue-summary-actions">
     {#if isAdmin}<ModerateContribution
         id={item.id}
         kind="issue"
@@ -76,8 +64,9 @@
         description={item.description}
         onDeleted={() => onChanged('Issue deleted.')}
       />{/if}{#if mine}<a href={'/issues/' + item.id + '/edit'}>Edit issue</a
-      >{/if}<a class="button secondary open-issue" {href} onclick={open}
-      >View issue</a
-    >
+      >{/if}
+  </div>
+  <div class="issue-summary-open">
+    <a class="button secondary open-issue" {href} onclick={open}>View issue</a>
   </div>
 </article>

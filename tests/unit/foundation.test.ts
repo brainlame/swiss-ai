@@ -83,7 +83,7 @@ describe('participation tutorial copy', () => {
       ...new Set(Object.values(tutorialSteps).map((s) => s.number)),
     ]).toEqual([1, 2, 3, 4, 5, 6]);
     expect(tutorialSteps.welcome.text).toContain('do not automatically change');
-    expect(tutorialSteps.comment.text).toContain('independent');
+    expect(tutorialSteps.comment.text).toContain('current vote');
     expect(tutorialSteps.submit.text).toContain('real contribution');
     expect(tutorialSteps.reference.text).toContain('beyond');
   });

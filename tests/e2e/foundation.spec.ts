@@ -133,7 +133,7 @@ test('admin hide and restore preserve the issue and comments, with private reaso
   ).text();
   expect(data).not.toContain('Synthetic comment reason');
 });
-test('comments are immediately public with persistent guidance and independent labels', async ({
+test('comments are immediately public with persistent guidance and vote-linked alignment', async ({
   page,
 }, info) => {
   await page.goto('/issues/' + id);
@@ -146,12 +146,9 @@ test('comments are immediately public with persistent guidance and independent l
   ).toBe(200);
   await signin(page, 'moderator@fixtures.invalid', '/issues/' + id);
   const draft = page.getByLabel('Add a comment', { exact: true });
-  await expect(page.getByLabel('Comment label', { exact: false })).toHaveValue(
-    '',
+  await expect(page.getByLabel('Comment label', { exact: false })).toHaveCount(
+    0,
   );
-  await page
-    .getByLabel('Comment label', { exact: false })
-    .selectOption('mixed');
   await draft.fill('This depends on who is asking and the context.');
   await expect(
     page.getByText('Why did you judge this response this way?', {
@@ -163,11 +160,13 @@ test('comments are immediately public with persistent guidance and independent l
     .locator('.discussion-comment')
     .filter({ hasText: 'This depends on who is asking and the context.' });
   await expect(comment).toBeVisible();
-  await expect(comment).toContainText('Mixed / depends');
+  await expect(comment.locator('.vote-neutral')).toHaveText('No vote');
   await page
-    .getByRole('button', { name: 'Wanted behavior', exact: true })
+    .getByRole('button', { name: 'Good response', exact: true })
     .click();
-  await expect(comment).toContainText('Mixed / depends');
+  await expect(
+    comment.getByRole('img', { name: 'Good response', exact: true }),
+  ).toBeVisible();
   await page
     .locator('.detail-discussion-section')
     .screenshot({ path: info.outputPath('unified-discussion.png') });

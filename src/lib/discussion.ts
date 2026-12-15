@@ -61,7 +61,7 @@ export function validateComment(value: unknown): asserts value is string {
 }
 export function validateVote(value: unknown): asserts value is Vote {
   if (value !== -1 && value !== 0 && value !== 1)
-    throw new Error('Choose Wanted behavior or Unwanted behavior.');
+    throw new Error('Choose Good response or Bad response.');
 }
 export function appendComments(current: Comment[], incoming: Comment[]) {
   const ids = new Set(current.map((c) => c.id));

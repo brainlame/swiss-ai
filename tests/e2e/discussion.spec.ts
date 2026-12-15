@@ -67,8 +67,8 @@ test('votes persist while comments remain visible before and after withdrawing a
   page,
 }) => {
   await signin(page, 'citizen@fixtures.invalid', '/issues/' + id);
-  const up = page.getByRole('button', { name: 'Wanted behavior', exact: true }),
-    down = page.getByRole('button', { name: 'Unwanted behavior', exact: true });
+  const up = page.getByRole('button', { name: 'Good response', exact: true }),
+    down = page.getByRole('button', { name: 'Bad response', exact: true });
   await expect(up).toHaveAttribute('aria-pressed', 'true');
   await up.click();
   await expect(page.locator('.vote-bar')).toHaveCount(0);
@@ -80,14 +80,14 @@ test('votes persist while comments remain visible before and after withdrawing a
   await page.reload();
   await expect(down).toHaveAttribute('aria-pressed', 'true');
 });
-test('comment retry preserves text and idempotency, safe content and independent labels; replies survive author deletion', async ({
+test('comment retry preserves text and idempotency and safe content; replies survive author deletion', async ({
   page,
 }) => {
   await signin(page, 'citizen@fixtures.invalid', '/issues/' + id);
   const text = 'Useful example <img src=x onerror="window.injected=true">';
-  await page
-    .getByLabel('Comment label', { exact: false })
-    .selectOption('mixed');
+  await expect(page.getByLabel('Comment label', { exact: false })).toHaveCount(
+    0,
+  );
   await page.getByLabel('Add a comment', { exact: true }).fill(text);
   let fail = true;
   const ids: string[] = [];
@@ -118,7 +118,9 @@ test('comment retry preserves text and idempotency, safe content and independent
     .locator('.comment-thread')
     .filter({ has: page.getByText(text, { exact: true }) });
   await expect(root).toBeVisible();
-  await expect(root).toContainText('Mixed / depends');
+  await expect(
+    root.getByRole('img', { name: 'Good response', exact: true }),
+  ).toHaveCount(1);
   await expect(root.locator('.comment-body img')).toHaveCount(0);
   await root.getByRole('button', { name: 'Reply', exact: true }).click();
   await root
@@ -184,4 +186,107 @@ test('comment loading can retry and a new reply does not skip unloaded older rep
   await expect(
     root.locator('.comment-replies .discussion-comment'),
   ).toHaveCount(13);
+});
+
+test('every own comment and reply follows the current vote without closing expanded threads', async ({
+  page,
+}) => {
+  await signin(page, 'citizen@fixtures.invalid', '/issues/' + id);
+  await all(page);
+  const root = page.locator('.comment-thread').first();
+  await root.getByRole('button', { name: 'Reply', exact: true }).click();
+  await root
+    .getByLabel('Reply to Name not set')
+    .fill('My reply follows my ballot.');
+  await expect(root.getByLabel('Reply label', { exact: false })).toHaveCount(0);
+  await root.getByRole('button', { name: 'Post reply' }).click();
+  const reply = root
+    .locator('.discussion-comment')
+    .filter({ hasText: 'My reply follows my ballot.' });
+  await expect(
+    reply.getByRole('img', { name: 'Good response', exact: true }),
+  ).toBeVisible();
+  const ownRoot = root.locator('.discussion-comment').first();
+  await page.getByRole('button', { name: 'Bad response', exact: true }).click();
+  await expect(
+    ownRoot.getByRole('img', { name: 'Bad response', exact: true }),
+  ).toBeVisible();
+  await expect(
+    reply.getByRole('img', { name: 'Bad response', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.comment-thread')).toHaveCount(14);
+  await reply.getByRole('button', { name: "About this user's vote" }).click();
+  await expect(reply.getByRole('status')).toHaveText(
+    'This user voted bad response.',
+  );
+  await reply
+    .getByRole('button', { name: "About this user's vote" })
+    .press('Escape');
+  await expect(reply.getByRole('status')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Bad response', exact: true }).click();
+  await expect(reply.locator('.vote-neutral')).toHaveText('No vote');
+  await expect(ownRoot.locator('.vote-neutral')).toHaveText('No vote');
+  await expect(page.locator('.vote-bar')).toHaveCount(0);
+});
+
+test('issue previews show preferred behavior once and a centered View issue action', async ({
+  page,
+}) => {
+  await page.goto('/issues');
+  const card = page.locator('.issue-summary').first();
+  await expect(card.locator('h2')).toHaveText(
+    'Add a commitment to explain uncertainty and verification.',
+  );
+  await expect(card).not.toContainText('The chatbot admitted uncertainty');
+  await expect(card).not.toContainText(
+    /Sample issue|Article \d|\d+ votes|\d+ comments/,
+  );
+  await expect(
+    card.locator('.vote-summary, .upvote-count, .downvote-count'),
+  ).toHaveCount(0);
+  const button = await card
+    .getByRole('link', { name: 'View issue', exact: true })
+    .boundingBox();
+  const box = await card.boundingBox();
+  expect(
+    Math.abs(button!.x + button!.width / 2 - box!.x - box!.width / 2),
+  ).toBeLessThan(2);
+});
+
+test('a saved ballot updates comment thumbs even when the totals refresh fails', async ({
+  page,
+}) => {
+  await signin(page, 'citizen@fixtures.invalid', '/issues/' + id);
+  const draft = page.getByLabel('Add a comment', { exact: true });
+  await draft.fill('Keep my unfinished explanation.');
+  const root = page
+    .locator('.comment-thread')
+    .first()
+    .locator('.discussion-comment')
+    .first();
+  await page.route('**/api/issues/*/discussion', async (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({
+        status: 503,
+        json: { message: 'Temporary read failure.' },
+      });
+    await route.continue();
+  });
+  const down = page.getByRole('button', { name: 'Bad response', exact: true });
+  await down.click();
+  await expect(page.getByRole('alert')).toContainText('Your vote was saved');
+  await expect(down).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    root.getByRole('img', { name: 'Bad response', exact: true }),
+  ).toBeVisible();
+  await expect(draft).toHaveValue('Keep my unfinished explanation.');
+  await down.click();
+  await expect(root.locator('.vote-neutral')).toHaveText('No vote');
+  await expect(page.locator('.vote-bar')).toHaveCount(0);
+  await page.unroute('**/api/issues/*/discussion');
+  await page
+    .getByRole('button', { name: 'Retry discussion', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(draft).toHaveValue('Keep my unfinished explanation.');
 });

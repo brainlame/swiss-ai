@@ -15,7 +15,7 @@ This foundation reuses Supabase verified sessions, current admin membership, imm
 - Overview: existing leaderboard, **Search issues**, **Sort by**, **Topic**. Filters apply immediately. Compact summaries show classification, dates, initials, totals, and **View issue**. Eligible vote breakdowns remain visible; the full discussion appears on detail only.
 - Detail: **Contributor’s description**, **Attached conversation**, **What the contributor would prefer**, **Judgments and discussion**. Historical screenshot evidence remains available. **Try your own example** opens Chatbot without sending anything or copying evidence.
 - Issue form: **Behavior**, **Description**, **What would you prefer?** The last helper says: “Explain what you’d want the AI to do and why. It need not fit an existing Charter article.” No required article or screenshot field is added. Historical article associations remain intact.
-- Comments: “Why did you judge this response this way?” and “What would you prefer the AI to do instead?” stay above the composer while typing. **Comment label** is optional and independent of votes: Wanted behavior / Unwanted behavior / Mixed / depends / No label. The initial label follows the current ballot; drafts and manual choices are retained. Existing labels never change with later ballots.
+- Comments: “Why did you judge this response this way?” and “What would you prefer the AI to do instead?” stay above the composer while typing. Comment thumbs show each author’s current Good response / Bad response vote, or No vote. There is no independent comment label. Changing or withdrawing a vote updates the alignment of all of that author’s comments and replies in the issue.
 - Comments are immediately visible, oldest roots first, with stable timestamp/ID pagination; replies are chronological within their root. **Show all comments**, **Load more comments**, and reply pagination bound the display. A newly posted comment is shown immediately without skipping older unloaded records. The original current-vote thumb is separate from the immutable explanation label; its existing vote-to-reveal privacy rule remains.
 - Hidden issue: a neutral unavailable page for participants. Hidden comment: **Comment hidden by moderation**. No internal reason is returned publicly.
 
@@ -59,11 +59,11 @@ Read the attached messages as evidence of what happened. Consider the situation 
 
 ### Step 3: Share a judgment
 
-Wanted behavior means you would want the AI to respond this way; unwanted means you would not. Votes are real contributions. You can continue without voting.
+Vote Good response if you would want the AI to respond this way, or Bad response if you would not. Votes are real contributions. You can continue without voting.
 
 ### Step 3: Explain your view
 
-Why did you judge this response this way? What would you prefer the AI to do instead? The optional comment label is independent of your vote. Comments are public, real contributions; you can skip writing one.
+Why did you judge this response this way? What would you prefer the AI to do instead? The thumb beside each comment shows its author’s current vote. Comments are public, real contributions; you can skip writing one.
 
 ### Step 4: Explore more
 
@@ -153,7 +153,7 @@ Verified locally on December 11, 2026:
 - 144 unit tests and 52 real PostgreSQL integration tests. Four optional hosted Supabase tests were skipped because no isolated hosted test credentials were configured.
 - A full 148-scenario browser regression across desktop/mobile and light/dark, followed by 68 targeted scenarios after final cache/curation hardening. These cover 152 distinct scenario/screen/theme combinations in total. Checked-in Playwright scenario bodies and assertions ran in a standalone Playwright harness because this desktop environment's test-worker wrapper did not exit reliably.
 - Starter membership/order, editorial separation, revisions, presented IDs, empty state, hidden entries, curation conflicts, direct permission denial and fresh role revocation.
-- Optional article submission/editing, read-only selected evidence, real submission validation, public chronological comments, independent labels, safe rendering, retry/idempotency, replies and owner deletion.
+- Optional article submission/editing, read-only selected evidence, real submission validation, public chronological comments, vote-linked alignment, safe rendering, retry/idempotency, replies and owner deletion.
 - Public search/topic/sort/pagination, loaded-page/scroll return navigation, changed-revision invalidation for both overview and My Issues, and restricted counts after admin revocation.
 - Hide/restore, private audit reasons, placeholder redaction, hidden source/Storage restrictions, permanent deletion with cleanup retry, shared-record preservation, and disabled preference synthesis.
 - Full-corpus mocked topic grouping, success/failure/run history, provider-preflight failure, overlap lock, stale snapshot rejection, search/topic pagination and preservation of prior published results. No live OpenRouter call was made.

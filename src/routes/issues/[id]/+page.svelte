@@ -62,7 +62,7 @@
       >
     </div>
     <h1>Issue details</h1>
-    <a class="text-link" href="/chatbot">Try your own example</a>
+
     {#if data.item.status === 'hidden'}<p class="notice">
         Hidden · Admin preview
       </p>{/if}
@@ -133,8 +133,10 @@
   </div>
   {#if constitution}<aside class="constitution-aside">
       <span class="pill">Article {constitution?.number}</span>
-      <h2>Apertus Charter · Article</h2>
-      <p>{constitution?.text}</p>
+      <details class="issue-charter-reference">
+        <summary>Apertus Charter · Article {constitution.number}</summary>
+        <p>{constitution.text}</p>
+      </details>
       {#if constitution.is_sample}<span class="sample-label"
           >Sample reference</span
         >{/if}<a href="/">Explore the Charter </a>

@@ -101,6 +101,7 @@ model CaseComment {
  parentId String? @map("parent_id") @db.Uuid
  body String
  stance String @default("general")
+ // Legacy editorial labels are retained; public comment alignment derives from current ballots in SQL.
  label String?
  isHidden Boolean @default(false) @map("is_hidden")
  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz

@@ -25,3 +25,10 @@ export async function send(page: Page, text: string) {
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.locator('.chat-message')).toHaveCount(count + 2);
 }
+
+export async function openTopics(page: Page) {
+  const overview = page.locator('.overview-disclosure');
+  await expect(overview).toHaveAttribute('data-ready', 'true');
+  if (!(await overview.evaluate((node: HTMLDetailsElement) => node.open)))
+    await overview.locator('summary').click();
+}

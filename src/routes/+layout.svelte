@@ -1,5 +1,6 @@
 <script lang="ts">
   import '../app.css';
+  import '../responsive.css';
   import Avatar from '#lib/components/Avatar.svelte';
   import Tutorial from '#lib/components/Tutorial.svelte';
   import { onMount } from 'svelte';
@@ -136,9 +137,7 @@
   ></div>{/if}
 <main id="main" tabindex="-1">{@render children()}</main>
 <footer>
-  <a class="footer-brand" href="/">Swiss AI</a><span
-    >AI behavior, open for discussion.</span
-  >
+  <a class="footer-brand" href="/">Swiss AI</a>
 </footer>
 <nav class="bottom-tabs" aria-label="Main navigation">
   <div class="bottom-tabs-inner">
