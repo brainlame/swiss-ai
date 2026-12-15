@@ -5,6 +5,7 @@
   import type { Comment, Discussion, Vote } from '#lib/discussion.js';
   import CommentThread from '#lib/components/CommentThread.svelte';
   let {
+    variant = null,
     caseId,
     initial,
     signedIn,
@@ -12,6 +13,7 @@
     sample = false,
     isAdmin = false,
   }: {
+    variant?: 2 | 3 | null;
     caseId: string;
     initial: Discussion | null;
     signedIn: boolean;
@@ -27,6 +29,8 @@
   $effect(() => {
     discussion = initial;
   });
+  let explain = $state(false),
+    notice = $state('');
   let now = $state(Date.now());
   onMount(() => {
     ready = true;
@@ -54,7 +58,9 @@
     '/signin?next=' + encodeURIComponent(page.url.pathname + page.url.search),
   );
   async function read<T>(params = ''): Promise<T> {
-    const response = await fetch(endpoint + params);
+    const query = new URLSearchParams(params);
+    if (variant) query.set('prototype', String(variant));
+    const response = await fetch(endpoint + (query.size ? '?' + query : ''));
     const result = await response.json();
     if (!response.ok)
       throw new Error(
@@ -100,7 +106,12 @@
     try {
       await mutate({ action: 'vote', value: selected });
       discussion.my_vote = selected;
-      if (!selected && !isAdmin) discussion.can_view_results = false;
+      if (variant === 3) {
+        explain = selected !== 0;
+        notice = '';
+      }
+      if (!selected && !isAdmin && variant !== 2)
+        discussion.can_view_results = false;
       onvote?.();
       try {
         const saved = await read<Discussion>();
@@ -170,7 +181,7 @@
           >Bad response</button
         >
       </div>
-      {#if canViewResults}
+      {#if variant !== 3 && canViewResults}
         <div
           class="vote-bar"
           role="img"
@@ -186,34 +197,42 @@
           ></span>
         </div>
       {/if}
-      <div class="vote-summary">
-        {#if canViewResults}<span class="upvote-count"
-            >{discussion.upvotes}
-            {discussion.upvotes === 1 ? 'good response' : 'good responses'} · {upPercent}%</span
-          ><span class="downvote-count"
-            >{discussion.downvotes}
-            {discussion.downvotes === 1 ? 'bad response' : 'bad responses'} · {totalVotes
-              ? 100 - upPercent
-              : 0}%</span
-          >
-        {/if}
-      </div>
+      {#if variant !== 3}<div class="vote-summary">
+          {#if canViewResults}<span class="upvote-count"
+              >{discussion.upvotes}
+              {discussion.upvotes === 1 ? 'good response' : 'good responses'} · {upPercent}%</span
+            ><span class="downvote-count"
+              >{discussion.downvotes}
+              {discussion.downvotes === 1 ? 'bad response' : 'bad responses'} · {totalVotes
+                ? 100 - upPercent
+                : 0}%</span
+            >
+          {/if}
+        </div>
+      {/if}
       {#if voting}<p class="sr-only" role="status">Saving vote…</p>{/if}
-      <div class="unified-comments">
-        <CommentThread
-          {caseId}
-          initial={discussion}
-          currentVote={discussion.my_vote}
-          {isAdmin}
-          side="general"
-          {signedIn}
-          {now}
-          {ready}
-          {signIn}
-          {read}
-          {mutate}
-        />
-      </div>
+      {#if variant !== 3 || explain}<div class="unified-comments">
+          <CommentThread
+            pageSize={variant === 2 ? 5 : 10}
+            composerOnly={variant === 3}
+            onposted={() => {
+              explain = false;
+              notice = 'Explanation posted.';
+            }}
+            {caseId}
+            initial={discussion}
+            currentVote={discussion.my_vote}
+            {isAdmin}
+            side="general"
+            {signedIn}
+            {now}
+            {ready}
+            {signIn}
+            {read}
+            {mutate}
+          />
+        </div>{/if}
+      {#if notice}<p role="status">{notice}</p>{/if}
     </div>
   {:else}<p class="discussion-error">
       Voting and comments are temporarily unavailable.

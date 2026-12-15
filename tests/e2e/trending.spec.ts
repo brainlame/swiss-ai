@@ -85,9 +85,7 @@ test('ten time-ranked issues per page, stable ties and a bounded public API', as
   await expect(page.getByLabel('Sort by')).toHaveValue('trending');
   let response = await (await request.get('/api/issues')).json();
   expect(response.items).toHaveLength(10);
-  expect(response.items[0].discussion.total_votes).toBe(2);
-  expect(response.items[0].discussion.total_comments).toBe(26);
-  expect(response.items[0].discussion.threads.wanted.preview).toEqual([]);
+  expect(response.items[0].discussion).toBeNull();
   const all = [...response.items];
   while (response.hasMore) {
     response = await (

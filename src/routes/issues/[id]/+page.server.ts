@@ -1,3 +1,4 @@
+import { overviewReturn } from '#lib/issue-prototypes.js';
 import { getCase, constitutions, requireUser } from '#lib/server/data.js';
 import { isAdmin, deleteIssue } from '#lib/server/admin.js';
 import { discussions } from '#lib/server/discussion.js';
@@ -10,6 +11,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     : { data: false };
   const c = await getCase(locals.supabase, params.id, !!owns, admin);
   return {
+    returnTo: overviewReturn(url.searchParams.get('returnTo')),
     item: c,
     discussion:
       c.status === 'published'

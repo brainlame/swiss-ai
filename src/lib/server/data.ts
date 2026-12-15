@@ -2,7 +2,7 @@ import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { avatarUrls } from '#lib/server/profiles.js';
 import { isAdmin } from '#lib/server/admin.js';
-import { discussions } from '#lib/server/discussion.js';
+import { prototypeFor } from '#lib/issue-prototypes.js';
 import { browseParams, rankedParams, UUID } from '#lib/validation.js';
 import type { CaseRecord, CaseSummary, Screenshot } from '#lib/types.js';
 export function requireUser(event: Pick<RequestEvent, 'locals' | 'url'>) {
@@ -97,10 +97,39 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
   }
   const visible = rows.slice(0, pageSize);
   const last = visible.at(-1);
-  const summaries = await discussions(
-    db,
-    visible.map((row) => row.id),
-  );
+  const variant = mine
+    ? 1
+    : prototypeFor(
+        url.searchParams.get('prototype')
+          ? '/issues/p' + url.searchParams.get('prototype')
+          : url.pathname,
+      );
+  let summaries: import('#lib/discussion.js').Discussion[] = [];
+  let interests: Record<string, string> = {};
+  if (variant === 2 || variant === 3) {
+    const result = await db.rpc('prototype_discussions', {
+      p_cases: visible.map((r) => r.id),
+      p_variant: variant,
+    });
+    if (result.error)
+      error(
+        503,
+        'Participation could not load. Apply the prototype migration and retry.',
+      );
+    summaries = await avatarUrls(db, result.data);
+  }
+  if (variant === 4) {
+    const result = await db.rpc('issue_interests', {
+      p_cases: visible.map((r) => r.id),
+    });
+    if (result.error)
+      error(
+        503,
+        'Preferences could not load. Apply the prototype migration and retry.',
+      );
+    interests = result.data;
+  }
+
   return {
     items: await withImages(
       db,
@@ -109,6 +138,8 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
         discussion: summaries?.find((s) => s.case_id === row.id) ?? null,
       })),
     ),
+    variant,
+    interests,
     hasMore: rows.length > pageSize,
     isAdmin: !mine && (await isAdmin(db)),
     revision,

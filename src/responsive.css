@@ -739,3 +739,73 @@ main:has(.chatbot-page) {
 .issue-charter-reference p {
   margin-top: 12px;
 }
+
+.prototype-selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block: 16px;
+}
+.prototype-selector select {
+  max-width: 100%;
+  width: auto;
+}
+.issue-summary {
+  position: relative;
+}
+.issue-summary:has(.interest-menu) .case-card-top {
+  padding-right: 48px;
+}
+.issue-summary h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.interest-menu {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  z-index: 3;
+}
+.interest-menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 8px;
+}
+.interest-menu summary::-webkit-details-marker {
+  display: none;
+}
+.interest-options {
+  position: absolute;
+  right: 0;
+  width: 224px;
+  max-width: calc(100vw - 64px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #0002;
+}
+.interest-options button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+}
+.interest-options button[aria-pressed='true'] {
+  background: var(--subtle);
+  font-weight: 600;
+}
+.prototype-selector + .issues-heading {
+  padding-top: 8px;
+}

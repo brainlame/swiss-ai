@@ -479,6 +479,10 @@ const server = http.createServer(async (req, res) => {
     if (path.startsWith('/rest/v1/rpc/')) {
       const name = path.split('/').pop();
       const allowed = [
+        'prototype_discussions',
+        'prototype_comments',
+        'issue_interests',
+        'set_issue_interest',
         'starter_collection',
         'record_starter_presentation',
         'curate_starters',

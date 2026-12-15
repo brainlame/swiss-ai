@@ -13,6 +13,42 @@ const checkedId = (id: string) => {
 };
 export const GET = async ({ params, url, locals }) => {
   checkedId(params.id);
+  const prototype = url.searchParams.get('prototype');
+  if (prototype === '2' || prototype === '3') {
+    if (url.searchParams.get('view') === 'comments') {
+      if (prototype !== '2')
+        error(400, 'Threads are not shown in this prototype.');
+      const parent = url.searchParams.get('parent'),
+        time = url.searchParams.get('time'),
+        cursor = url.searchParams.get('cursor');
+      if (
+        (parent && !UUID.test(parent)) ||
+        !!time !== !!cursor ||
+        (cursor && !UUID.test(cursor)) ||
+        (time && Number.isNaN(Date.parse(time)))
+      )
+        error(400, 'Invalid comment page.');
+      const result = await locals.supabase.rpc('prototype_comments', {
+        p_case: params.id,
+        p_parent: parent,
+        p_time: time,
+        p_id: cursor,
+      });
+      if (result.error)
+        error(
+          result.error.code === 'P0002' ? 404 : 503,
+          'Comments could not load. Please retry.',
+        );
+      return json(await avatarUrls(locals.supabase, result.data));
+    }
+    const result = await locals.supabase.rpc('prototype_discussions', {
+      p_cases: [params.id],
+      p_variant: Number(prototype),
+    });
+    if (result.error) error(503, 'Participation could not load. Please retry.');
+    if (!result.data?.[0]) error(404, 'Issue unavailable.');
+    return json(await avatarUrls(locals.supabase, result.data[0]));
+  }
   if (url.searchParams.get('view') !== 'comments') {
     const data = await discussions(locals.supabase, [params.id]);
     if (!data) error(503, 'Voting and comments are unavailable. Please retry.');

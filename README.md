@@ -363,3 +363,9 @@ This uses the same automatically filtered current-database input as the website;
 On phones, **Explore topics** is initially collapsed so browsing controls and issues appear sooner. It remains keyboard-accessible, updates live, and preserves expansion/topic position when returning from an issue. Desktop views initially expand it. Header/account controls and bottom navigation remain separate. The chat viewport continues to respond to the visual viewport and mobile keyboard. Controls use readable text sizes, comfortable touch targets and safe-area spacing. No database migration or new configuration is needed for this layout update.
 
 The topic disclosure remembers only its open/closed UI preference in this browser tab (`sessionStorage`); it does not save chat messages or evidence. Topic selection/paging uses the existing navigation snapshot mechanism.
+
+### All Issues prototypes
+
+Use the **All Issues prototype** selector to compare `/issues` (minimal), `/issues/p2` (full participation), `/issues/p3` (vote, then explain), `/issues/p4` (private interests), and `/issues/p5` (description headings). All use the same issues, votes and comments, and the same canonical detail pages. No prototype-origin analytics or recommendations are recorded.
+
+Apply `supabase/migrations/20261215020000_issue_prototypes.sql` after the existing migrations before deploying. No new environment variables are needed. This adds owner-bound private preferences and bounded prototype participation RPCs; the Prisma model describes the new table/index. Prototype 2 intentionally exposes public aggregate counts before voting, while canonical detail responses retain their existing masking. Minimal overviews do not fetch comment previews. See [implementation, navigation and permission notes](docs/review/issue-prototypes.md).

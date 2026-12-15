@@ -44,6 +44,7 @@ model Case {
  legacyVotes LegacyCaseVote[]
  comments CaseComment[]
  topicAssignment IssueTopicAssignment?
+ interests IssueInterest[]
  starterEntry StarterEntry?
  // SQL adds partial browsing indexes and a GIN trigram expression index.
  @@map("cases")
@@ -256,5 +257,17 @@ model TopicRun {
  feedRevision BigInt? @map("feed_revision")
  @@index([startedAt(sort:Desc)],map:"topic_runs_started_idx")
  @@map("topic_runs")
+ @@schema("private")
+}
+
+model IssueInterest {
+ userId String @map("user_id") @db.Uuid
+ caseId String @map("case_id") @db.Uuid
+ value String
+ case Case @relation(fields:[caseId],references:[id],onDelete:Cascade)
+ // SQL restricts values and owner-only RPC access; user_id references auth.users.
+ @@id([userId,caseId])
+ @@index([caseId],map:"issue_interests_case_idx")
+ @@map("issue_interests")
  @@schema("private")
 }

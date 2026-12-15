@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { overviewReturn } from '#lib/issue-prototypes.js';
   import ModerateContribution from '#lib/components/ModerateContribution.svelte';
   import { invalidateAll } from '$app/navigation';
   import IssueDetail from '#lib/components/IssueDetail.svelte';
@@ -31,20 +32,21 @@
   <div class="detail-main">
     <a
       class="back-link"
-      href={page.state.issueReturn?.startsWith('/my-issues')
-        ? page.state.issueReturn
-        : '/issues'}
+      href={data.returnTo}
       data-sveltekit-preload-data="false"
       onclick={(e) => {
-        if (page.state.issueReturn) {
+        if (
+          page.state.issueReturn &&
+          overviewReturn(page.state.issueReturn) === page.state.issueReturn &&
+          overviewReturn(page.state.issueReturn) === data.returnTo &&
+          history.length > 1
+        ) {
           e.preventDefault();
           history.back();
         }
       }}
     >
-      {page.state.issueReturn?.startsWith('/my-issues')
-        ? 'My Issues'
-        : 'All Issues'}</a
+      {data.returnTo.startsWith('/my-issues') ? 'My Issues' : 'All Issues'}</a
     >
     <div class="detail-top">
       {#if data.item.is_sample}<span class="sample-label">Sample issue</span

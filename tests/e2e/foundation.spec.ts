@@ -21,7 +21,7 @@ test('compact summaries preserve search, sorting, loaded pages and scroll throug
   await target.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => scrollY);
   await target.click();
-  await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+$/);
+  await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+\?returnTo=/);
   await expect(
     page.getByRole('heading', { name: 'Contributor’s description' }),
   ).toBeVisible();
@@ -183,7 +183,7 @@ test('My Issues return navigation discards cached content after external moderat
     .first()
     .getByRole('link', { name: 'View issue', exact: true })
     .click();
-  await expect(page).toHaveURL('/issues/' + id);
+  await expect(page).toHaveURL(new RegExp('/issues/' + id + '\\?returnTo='));
   expect(
     (await page.request.get('/api/issues/' + id + '/evidence/0')).status(),
   ).toBe(200);

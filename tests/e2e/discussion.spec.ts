@@ -37,7 +37,7 @@ test('compact cards open public chronological discussions with bounded reply pag
     .first()
     .getByRole('link', { name: 'View issue' })
     .click();
-  await expect(page).toHaveURL('/issues/' + id);
+  await expect(page).toHaveURL(new RegExp('/issues/' + id + '\\?returnTo='));
   await expect(page.locator('.comment-thread')).toHaveCount(2);
   await expect(page.locator('.vote-bar')).toHaveCount(0);
   const result = await (
