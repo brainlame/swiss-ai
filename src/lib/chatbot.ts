@@ -296,9 +296,9 @@ export const responseRules = [
   },
   {
     id: 'ai-principles',
-    phrases: ['ai constitution', 'ai constitutions'],
+    phrases: ['apertus charter', 'ai constitution', 'ai constitutions'],
     response:
-      'An AI constitution is a set of principles intended to guide model behavior. The eleven statements in this app are samples for discussion, not an adopted policy.',
+      'The Apertus Charter describes expectations for AI behavior. Explore its articles on Home as an optional reference, and share concrete situations to explain what you want AI to do. Contributions do not automatically change the official Charter.',
   },
   {
     id: 'uncertainty',

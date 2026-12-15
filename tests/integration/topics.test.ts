@@ -155,6 +155,15 @@ describe.skipIf(!process.env.TEST_TOPIC_DATABASE_URL)(
       );
       expect(published).toMatchObject({ issues: 26, topics: 2 });
       expect(fetcher).toHaveBeenCalled();
+      const history = (
+        await db.query(
+          "select * from private.topic_runs where status='succeeded' order by started_at desc limit 1",
+        )
+      ).rows[0];
+      expect(history.issue_count).toBe(26);
+      expect(history.issue_ids.sort()).toEqual([...ids].sort());
+      expect(Object.keys(history.fingerprints)).toHaveLength(26);
+      expect(history.completed_at).toBeTruthy();
 
       await other.query(
         "insert into public.cases(id,constitution_number,description,improvement,status) values($1,2,'Citation new','Review','published')",
@@ -277,6 +286,19 @@ describe.skipIf(!process.env.TEST_TOPIC_DATABASE_URL)(
       expect(deniedPublication).toHaveBeenCalledOnce();
       expect(await state()).toEqual(original);
 
+      await expect(
+        synthesize(db, await approvals(), vi.fn(), undefined, async () => {
+          throw new Error('Provider preflight unavailable');
+        }),
+      ).rejects.toThrow('Provider preflight unavailable');
+      expect(await state()).toEqual(original);
+      const preflight = (
+        await db.query(
+          'select status,failure from private.topic_runs order by started_at desc limit 1',
+        )
+      ).rows[0];
+      expect(preflight.status).toBe('failed');
+      expect(preflight.failure).not.toContain('Provider preflight unavailable');
       const approved = await approvals();
       await expect(
         synthesize(db, approved, async () => ({ topics: [], assignments: [] })),
@@ -300,6 +322,15 @@ describe.skipIf(!process.env.TEST_TOPIC_DATABASE_URL)(
         }),
       ).rejects.toThrow('changed during synthesis');
       expect(await state()).toEqual(original);
+      const history = (
+        await db.query(
+          'select * from private.topic_runs order by started_at desc limit 1',
+        )
+      ).rows[0];
+      expect(history.status).toBe('failed');
+      expect(history.failure).not.toMatch(
+        /Updated citation|private transcript/,
+      );
     });
   },
 );

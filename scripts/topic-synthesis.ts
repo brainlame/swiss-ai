@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { randomUUID } from 'node:crypto';
 import { approvedInputs, classify, TopicError } from './topic-model.ts';
 import type { Classifier, SnapshotIssue } from './topic-model.ts';
 
@@ -78,6 +79,7 @@ export async function synthesize(
   manifest: unknown,
   request: Classifier,
   beforePublish: () => Promise<void> = async () => {},
+  beforeClassify: () => Promise<void> = async () => {},
 ) {
   const { rows } = await db.query(
     'select pg_try_advisory_lock($1::bigint) as locked',
@@ -85,15 +87,40 @@ export async function synthesize(
   );
   if (!rows[0].locked)
     throw new TopicError('A topic synthesis run is already in progress.');
+  const runId = randomUUID();
   try {
-    const snapshot = await readSnapshot(db);
-    const inputs = approvedInputs(
-      snapshot,
-      typeof manifest === 'function' ? await manifest(db) : manifest,
-      typeof manifest === 'function'
-        ? { description: 24000, improvement: 24000, principle: 16000 }
-        : undefined,
+    await db.query(
+      "update private.topic_runs set status='failed',completed_at=clock_timestamp(),failure='The worker stopped before publication. Previous topics were preserved.' where status='running'",
     );
+    await db.query('insert into private.topic_runs(id) values($1)', [runId]);
+    await db.query('begin isolation level repeatable read read only');
+    let snapshot: SnapshotIssue[], inputs: ReturnType<typeof approvedInputs>;
+    try {
+      snapshot = await readSnapshot(db);
+      inputs = approvedInputs(
+        snapshot,
+        typeof manifest === 'function' ? await manifest(db) : manifest,
+        typeof manifest === 'function'
+          ? { description: 24000, improvement: 24000, principle: 16000 }
+          : undefined,
+      );
+      await db.query('commit');
+    } catch (failure) {
+      await db.query('rollback');
+      throw failure;
+    }
+    await db.query(
+      'update private.topic_runs set issue_count=$2,issue_ids=$3,fingerprints=$4::jsonb where id=$1',
+      [
+        runId,
+        snapshot.length,
+        snapshot.map((i) => i.id),
+        JSON.stringify(
+          Object.fromEntries(snapshot.map((i) => [i.id, i.fingerprint])),
+        ),
+      ],
+    );
+    await beforeClassify();
     const { topics, assignments } = await classify(inputs, request);
     const issueIds = new Map(
       inputs.map(({ ref }, index) => [ref, snapshot[index].id]),
@@ -112,6 +139,7 @@ export async function synthesize(
         throw new TopicError(
           'Published issue content changed during synthesis. Retry with the current issues.',
         );
+      await beforePublish();
       await db.query(
         'lock table public.issue_topics in share row exclusive mode',
       );
@@ -135,6 +163,10 @@ export async function synthesize(
         where id = 1 returning revision::text`);
       if (updated.rowCount !== 1)
         throw new TopicError('The issue feed revision is missing.');
+      await db.query(
+        "update private.topic_runs set status='succeeded',completed_at=clock_timestamp(),topic_count=$2,feed_revision=$3 where id=$1",
+        [runId, topics.length, updated.rows[0].revision],
+      );
       await db.query('commit');
       return {
         issues: snapshot.length,
@@ -145,6 +177,19 @@ export async function synthesize(
       await db.query('rollback');
       throw error;
     }
+  } catch (failure) {
+    await db
+      .query(
+        "update private.topic_runs set status='failed',completed_at=clock_timestamp(),failure=$2 where id=$1 and status='running'",
+        [
+          runId,
+          failure instanceof TopicError
+            ? failure.message.slice(0, 600)
+            : 'Topic generation could not complete. Check database access and migrations. Previous topics were preserved.',
+        ],
+      )
+      .catch(() => {});
+    throw failure;
   } finally {
     await db.query('select pg_advisory_unlock($1::bigint)', [LOCK_KEY]);
   }

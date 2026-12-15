@@ -9,6 +9,8 @@ export type Comment = {
   body: string;
   created_at: string;
   is_deleted: boolean;
+  is_hidden?: boolean;
+  label?: 'wanted' | 'unwanted' | 'mixed' | null;
   author: string;
   author_vote?: Vote | null;
   avatar_path?: string | null;

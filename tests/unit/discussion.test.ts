@@ -93,10 +93,11 @@ describe('discussion input, relative times and API boundaries', () => {
       parent: null,
     });
     await POST(c.event);
-    expect(c.rpc).toHaveBeenCalledWith('post_case_comment', {
+    expect(c.rpc).toHaveBeenCalledWith('post_labeled_comment', {
       p_case: id,
       p_id: id,
       p_body: 'Thoughtful comment',
+      p_label: null,
       p_parent: null,
     });
   });

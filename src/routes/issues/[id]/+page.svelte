@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ModerateContribution from '#lib/components/ModerateContribution.svelte';
+  import { invalidateAll } from '$app/navigation';
+  import IssueDetail from '#lib/components/IssueDetail.svelte';
   import Avatar from '#lib/components/Avatar.svelte';
   import DeleteIssue from '#lib/components/DeleteIssue.svelte';
   import { goto } from '$app/navigation';
@@ -6,9 +9,7 @@
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import { enhance } from '$app/forms';
-  import { evidenceFor } from '#lib/chat-evidence.js';
-  import { date, behaviorLabel } from '#lib/types.js';
-  import ChatEvidence from '#lib/components/ChatEvidence.svelte';
+  import { date } from '#lib/types.js';
   let { data, form } = $props();
   let confirmDialog: HTMLDialogElement;
   let imageDialog: HTMLDialogElement;
@@ -16,7 +17,6 @@
   onMount(() => (ready = true));
   let selected = $state(0),
     deleting = $state(false);
-  const transcript = $derived(evidenceFor(data.item));
   const constitution = $derived(
     data.constitutions.find((c) => c.number === data.item.constitution_number),
   );
@@ -26,17 +26,31 @@
   }
 </script>
 
-<svelte:head><title>A citizen issue · AI Constitution</title></svelte:head>
+<svelte:head><title>A citizen issue · Swiss AI</title></svelte:head>
 <div class="detail-layout">
   <div class="detail-main">
-    <a class="back-link" href="/issues" data-sveltekit-preload-data="false">
-      All Issues</a
+    <a
+      class="back-link"
+      href={page.state.issueReturn?.startsWith('/my-issues')
+        ? page.state.issueReturn
+        : '/issues'}
+      data-sveltekit-preload-data="false"
+      onclick={(e) => {
+        if (page.state.issueReturn) {
+          e.preventDefault();
+          history.back();
+        }
+      }}
+    >
+      {page.state.issueReturn?.startsWith('/my-issues')
+        ? 'My Issues'
+        : 'All Issues'}</a
     >
     <div class="detail-top">
       {#if data.item.is_sample}<span class="sample-label">Sample issue</span
         >{/if}
       {#if data.item.constitution_number}<span class="pill"
-          >Principle #{data.item.constitution_number}</span
+          >Article {data.item.constitution_number}</span
         >{/if}<span class="muted"
         ><span class="profile-identity"
           ><Avatar src={data.item.avatar_url} />{data.item.author ??
@@ -48,16 +62,11 @@
       >
     </div>
     <h1>Issue details</h1>
-    <p class="behavior-label" class:good={data.item.behavior === 'good'}>
-      {behaviorLabel(data.item.behavior)}
-    </p>
-    {#if transcript}<ChatEvidence
-        {transcript}
-        sample={data.item.is_sample}
-      />{/if}
-    {#if data.item.version > 2}<p class="helper">
-        Updated {date(data.item.updated_at)}
+    <a class="text-link" href="/chatbot">Try your own example</a>
+    {#if data.item.status === 'hidden'}<p class="notice">
+        Hidden · Admin preview
       </p>{/if}
+    <IssueDetail item={data.item} />
     {#if data.cleanupWarning}<p class="notice" role="status">
         Your changes were saved. Old images will be removed shortly.
       </p>{/if}
@@ -68,14 +77,6 @@
         This issue is hidden while image deletion is pending. Retry deletion
         below.
       </p>{/if}
-    <section class="detail-section">
-      <h2>Description</h2>
-      <p class="citizen-text">{data.item.description}</p>
-    </section>
-    <section class="detail-section proposal">
-      <h2>Proposed change</h2>
-      <p class="citizen-text">{data.item.improvement}</p>
-    </section>
     {#if data.item.screenshots.length}<section class="detail-section">
         <h2>Chatbot screenshots</h2>
         <p class="helper">Select a screenshot to enlarge it.</p>
@@ -96,12 +97,13 @@
         class="detail-discussion-section"
         aria-labelledby="discussion-title"
       >
-        <h2 id="discussion-title">Discussion</h2>
+        <h2 id="discussion-title">Judgments and discussion</h2>
         {#key data.item.id}<CaseDiscussion
             caseId={data.item.id}
             initial={data.discussion}
             sample={data.item.is_sample}
             signedIn={!!page.data.signedIn}
+            isAdmin={data.isAdmin}
           />{/key}
       </section>{/if}
     {#if data.owns || data.isAdmin}<div class="owner-actions">
@@ -110,6 +112,13 @@
             >Edit issue</a
           >{/if}
         {#if data.isAdmin}
+          <ModerateContribution
+            id={data.item.id}
+            kind="issue"
+            hidden={data.item.status === 'hidden'}
+            excerpt={data.item.description}
+            onSaved={invalidateAll}
+          />
           <DeleteIssue
             id={data.item.id}
             description={data.item.description}
@@ -123,12 +132,12 @@
       </div>{/if}
   </div>
   {#if constitution}<aside class="constitution-aside">
-      <span class="pill">Principle #{constitution?.number}</span>
-      <h2>The principle</h2>
+      <span class="pill">Article {constitution?.number}</span>
+      <h2>Apertus Charter · Article</h2>
       <p>{constitution?.text}</p>
-      <span class="sample-label">Sample · pending replacement</span><a href="/"
-        >View all principles
-      </a>
+      {#if constitution.is_sample}<span class="sample-label"
+          >Sample reference</span
+        >{/if}<a href="/">Explore the Charter </a>
     </aside>{/if}
 </div>
 <dialog

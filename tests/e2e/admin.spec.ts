@@ -25,7 +25,7 @@ test('normal users are denied, admins see existing totals without voting, and re
   const card = page.locator('.case-card').first();
   await expect(card.locator('.upvote-count')).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Synthesize cases', exact: true }),
+    page.getByRole('button', { name: 'Regenerate topics', exact: true }),
   ).toHaveCount(0);
   const endpoint = '/api/issues/' + issueId + '/delete';
   const origin = 'http://127.0.0.1:4173';
@@ -35,7 +35,7 @@ test('normal users are denied, admins see existing totals without voting, and re
   await membership(request);
   await page.reload();
   const synthesis = page.getByRole('button', {
-    name: 'Synthesize cases',
+    name: 'Regenerate topics',
     exact: true,
   });
   await expect(synthesis).toBeVisible();
@@ -49,7 +49,7 @@ test('normal users are denied, admins see existing totals without voting, and re
   });
   await synthesis.click();
   const synthesisDialog = page.getByRole('dialog', {
-    name: 'Synthesize cases',
+    name: 'Regenerate topics',
     exact: true,
   });
   await expect(synthesisDialog).toBeVisible();
@@ -60,8 +60,8 @@ test('normal users are denied, admins see existing totals without voting, and re
   await expect(card.locator('.upvote-count')).toContainText('1 wanted');
   await expect(card.locator('.downvote-count')).toContainText('1 unwanted');
   await expect(
-    card.getByRole('button', { name: 'Wanted behavior', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'false');
+    page.getByRole('button', { name: 'Synthesize cases', exact: true }),
+  ).toBeDisabled();
   let data = await (
     await page.request.get('/api/issues/' + issueId + '/discussion')
   ).json();
@@ -88,7 +88,7 @@ test('normal users are denied, admins see existing totals without voting, and re
   });
   await page.reload();
   await expect(
-    page.getByRole('button', { name: 'Synthesize cases', exact: true }),
+    page.getByRole('button', { name: 'Regenerate topics', exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Delete issue', exact: true }),
@@ -269,14 +269,14 @@ test('synthesis confirms without a file, reports progress and failures, and refr
   await membership(request);
   await signin(page, email, '/issues');
   await page
-    .getByRole('button', { name: 'Synthesize cases', exact: true })
+    .getByRole('button', { name: 'Regenerate topics', exact: true })
     .click();
   const dialog = page.getByRole('dialog', {
-    name: 'Synthesize cases',
+    name: 'Regenerate topics',
     exact: true,
   });
   const submit = dialog.getByRole('button', {
-    name: 'Synthesize cases',
+    name: 'Regenerate topics',
     exact: true,
   });
   await expect(submit).toBeEnabled();
@@ -286,7 +286,8 @@ test('synthesis confirms without a file, reports progress and failures, and refr
     finish = resolve;
   });
   let calls = 0;
-  await page.route('**/api/admin/synthesis', async (route) => {
+  await page.route('**/api/admin/topics', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
     calls++;
     expect(route.request().postData()).toBe(null);
     if (calls === 1) {

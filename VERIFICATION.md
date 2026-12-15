@@ -184,3 +184,36 @@ Verified with synthetic disposable data:
 No hosted migration or citizen-data change was performed. Apply the new SQL migration before deploying the matching app. No new environment variables or Prisma schema changes are needed.
 
 Unified-discussion production builds passed with adapter-node and adapter-vercel. Vercel emits the existing optional `pg-native`/`cloudflare:sockets` tracing warnings. Feature formatting checks passed. Hosted permissions/transport remain an external smoke check.
+
+## Shared participation foundation — 2026-12-11
+
+Implemented and reviewed the shared foundation without creating production starter examples. See `docs/review/participation-foundation.md` for final copy, screenshots, operation/setup instructions and limitations.
+
+- `npm run format:check`, `npm run check` (0 errors/warnings), `npm test` (144 passing), `npm run prisma:validate`, `npm run build`, and `VERCEL=1 npm run build` passed. Existing optional `pg-native`/`cloudflare:sockets` tracing warnings remain in the Vercel build; adapter output completed successfully.
+- Fresh local PostgreSQL installation of all migrations, plus 52 passing integration tests; 4 optional hosted Supabase tests skipped. Real role/RLS tests cover moderation, redacted public reads, private audit/starter/run records, current admin revocation, retained hidden starter entries, collection revisions/presentation validation, comment labels, no-article creation and Storage visibility.
+- An isolated upgrade test applied all earlier migrations, inserted synthetic historical account/role/contribution/vote/comment/evidence rows and customized reference text, then applied the four foundation migrations. Original content, ownership, membership, ballot, historical association and custom reference were preserved; historical comment labels were added without rewriting their source stance/body.
+- Full 148-scenario browser regression across four viewport/theme combinations passed. After final My Issues cache and hidden-starter safeguards, 68 relevant scenarios passed again, including four new My Issues moderation/cache tests (152 distinct combinations covered overall). Used checked-in Playwright test bodies, hooks and assertions through a standalone runner; the desktop test-worker wrapper did not reliably terminate. Public browsing, topic filtering/rank paging, profiles/account deletion, admin access and cleanup, chatbot selection/editing, comments/replies, tutorial submission/skip/replay, mobile keyboard viewport, keyboard tabs, article expansion and theme persistence passed.
+- Topic grouping used synthetic content and mocked OpenRouter completions only. Whole-corpus classification/reconciliation, validation failures, preflight failures, concurrency exclusion, snapshot drift, atomic replacement and private run history were exercised. No live provider requests or production data modifications occurred.
+- Review PNGs live in `docs/review/screenshots/`. Managed Auth/email, hosted Supabase API/Storage transports and actual deployed Vercel execution remain external smoke checks. The local adapter simulates transport while invoking real SQL under application roles. No new environment variables are required; existing private database/provider settings and all four `20261211*.sql` migrations are required for topic operations.
+
+## Chatbot Send recovery — 2026-12-14
+
+Replaced direct browser `crypto.randomUUID()` calls with a shared secure UUID helper that falls back to `getRandomValues` when `randomUUID` is unavailable (including local HTTP contexts). Chatbot message preparation is guarded with error recovery: failure preserves the draft, shows an actionable error, and releases the sending state for retry. Related issue/comment ID creation uses the same helper. No schema or authentication changes.
+
+Verified: 146 unit tests, zero TypeScript/Svelte errors or warnings, targeted formatting, Node production build, and 24 chatbot browser scenarios across desktop/mobile and both themes. The new browser regression disables `randomUUID`, forces ID creation failure, checks draft retention/no partial exchange, and retries successfully. Synthetic local Auth/Storage transport and disposable PostgreSQL only; no production records or live provider requests were used. The user's specific deployed browser error was not directly observed.
+
+## Comment POST dependency repair and curation diagnostics — 2026-12-14
+
+The configured database had public `post_labeled_comment` but lacked its private `raw_post_case_comment` dependency. Added and applied the idempotent, function-only `20261214010000_repair_comment_writer.sql` migration. It restores the original guarded private writer and revokes direct execution from application roles. No participant records were changed. A nonexistent-issue probe now reaches the expected P0002 guard rather than failing on an undefined function. Public API/database collection and revision metadata matched.
+
+Added safe write diagnostics distinguishing missing schema, stale curation revisions, authorization and known validation errors, without returning SQL details or row contents. Curation unchanged/insert checks against the configured database passed inside transactions that were rolled back; the user's collection POST 400 remains under investigation pending its response body. No collection changes were committed.
+
+Verified 148 unit tests, 53 local PostgreSQL integration tests (4 hosted tests skipped), Svelte/TypeScript checks, and the Node production build. The new database regression removes the private helper, reproduces 42883, applies the repair, checks idempotent labeled posting and rejects direct access. Local test records are synthetic and rolled back.
+
+## Starter collection single-result save — 2026-12-14
+
+Investigated reported database code 21000 on `/starters?/save`. Confirmed the running localhost feed metadata matches the configured database. Direct unchanged and multi-entry curation probes passed in rolled-back transactions, so the original failure was not reproduced through direct SQL and its precise failing expression remains unconfirmed. Native browser inspection was unavailable because Computer Use permission was not granted.
+
+Added and applied function-only migration `20261214020000_starter_save_result.sql`: an authenticated/admin-guarded `save_starter_collection` RPC returns exactly one JSON result, uses explicit aggregate variables, retains revision conflict checks, ordering, validation and private audit/history behavior, and supports the legacy RPC through a wrapper. The SvelteKit save action now calls the new endpoint. No existing collection membership/order or participant content was changed by applying this migration. A configured-database multi-entry smoke save returned one successful result inside a rolled-back transaction. Actual signed-in hosted API confirmation still requires the participant retry.
+
+Verified: 148 unit tests, 54 disposable PostgreSQL integration tests (4 hosted tests skipped), zero Svelte/TypeScript diagnostics, production Node build, and four curation browser flows (desktop/mobile × light/dark) through the new SDK endpoint using synthetic fixtures. Added a regression for multiple entries, reverse ordering, idempotent retry and denial for ordinary accounts.

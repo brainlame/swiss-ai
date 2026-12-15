@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '#lib/id.js';
   import { untrack, tick } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -25,6 +26,8 @@
     signIn,
     read,
     mutate,
+    currentVote = 0,
+    isAdmin = false,
   }: {
     caseId: string;
     initial: ThreadSummary;
@@ -34,6 +37,8 @@
     ready: boolean;
     signIn: string;
     read: <T>(params?: string) => Promise<T>;
+    currentVote?: import('#lib/discussion.js').Vote;
+    isAdmin?: boolean;
     mutate: (
       body: unknown,
     ) => Promise<{ saved: boolean; id: string; comment?: Comment | null }>;
@@ -48,6 +53,14 @@
   const fieldId = $derived(side + '-' + caseId);
   let discussion = $state<ThreadSummary>(untrack(() => initial));
   let comments = $state<Comment[]>(untrack(() => initial?.preview ?? []));
+  let postedRoots = $state<Comment[]>([]);
+  const visibleRoots = $derived(
+    appendComments(comments, postedRoots).map((c) =>
+      c.can_delete
+        ? { ...c, author_vote: currentVote || (isAdmin ? (0 as const) : null) }
+        : c,
+    ),
+  );
   let expanded = $state(false),
     moreRoots = $state(false),
     loadingRoots = $state(false);
@@ -56,16 +69,26 @@
     notice = $state('');
   let refreshing = $state(false),
     posting = $state(false);
+  let commentLabel = $state('');
+  let labelTouched = $state(false);
+  $effect(() => {
+    if (!labelTouched && !draft.trim())
+      commentLabel =
+        currentVote === 1 ? 'wanted' : currentVote === -1 ? 'unwanted' : '';
+  });
   let draft = $state(''),
     pendingId = '',
-    pendingBody = '';
+    pendingBody = '',
+    pendingLabel = '';
+  let replyLabel = $state('');
   let replyParent = $state<string | null>(null),
     replyDraft = $state(''),
     replying = $state(false),
     replyError = $state('');
   let replyId = '',
     replyBody = '',
-    replyTarget = '';
+    replyTarget = '',
+    replyPendingLabel = '';
   type Replies = {
     items: Comment[];
     posted: Comment[];
@@ -178,6 +201,8 @@
     }
     if (replying) return;
     replyParent = parent;
+    replyLabel =
+      currentVote === 1 ? 'wanted' : currentVote === -1 ? 'unwanted' : '';
     replyDraft = '';
     replyError = '';
     replyId = '';
@@ -196,20 +221,25 @@
       return;
     }
     const body = draft.trim();
-    if (!pendingId || pendingBody !== body) {
-      pendingId = crypto.randomUUID();
+    if (!pendingId || pendingBody !== body || pendingLabel !== commentLabel) {
+      pendingId = newId();
       pendingBody = body;
+      pendingLabel = commentLabel;
     }
     posting = true;
     try {
-      await mutate({
+      const saved = await mutate({
         action: 'comment',
         id: pendingId,
         body,
         parent: null,
         stance: side,
+        label: commentLabel || null,
       });
+      if (saved.comment)
+        postedRoots = appendComments(postedRoots, [saved.comment]);
       draft = '';
+      labelTouched = false;
       pendingId = '';
       notice = 'Comment posted.';
       try {
@@ -237,10 +267,16 @@
     }
     const body = replyDraft.trim(),
       parent = replyParent;
-    if (!replyId || replyBody !== body || replyTarget !== parent) {
-      replyId = crypto.randomUUID();
+    if (
+      !replyId ||
+      replyBody !== body ||
+      replyTarget !== parent ||
+      replyPendingLabel !== replyLabel
+    ) {
+      replyId = newId();
       replyBody = body;
       replyTarget = parent;
+      replyPendingLabel = replyLabel;
     }
     replying = true;
     try {
@@ -250,6 +286,7 @@
         body,
         parent,
         stance: side,
+        label: replyLabel || null,
       });
       replyDraft = '';
       replyId = '';
@@ -294,6 +331,7 @@
       await mutate({ action: 'delete', id: target.id });
       deleteDialog.close();
       notice = 'Comment deleted.';
+      postedRoots = postedRoots.filter((c) => c.id !== target.id);
       if (target.parent_id && threads[target.parent_id])
         threads[target.parent_id].posted = threads[
           target.parent_id
@@ -316,6 +354,10 @@
     <h3>Comments <span>{discussion.comment_count}</span></h3>
     <!-- <span class="anonymous-note">Anonymous discussion</span> -->
   </div>
+  <div class="comment-guidance" data-tour="comment-guidance">
+    <p>Why did you judge this response this way?</p>
+    <p>What would you prefer the AI to do instead?</p>
+  </div>
   {#if signedIn}
     <form class="comment-composer" onsubmit={postComment}>
       <label class="sr-only" for={'comment-' + fieldId}>{label}</label>
@@ -330,8 +372,24 @@
         required
         disabled={posting}
         aria-describedby={'comment-help-' + fieldId}></textarea>
+      <label class="comment-label-select"
+        >Comment label <span class="helper"
+          >Optional · independent of your vote</span
+        ><select
+          bind:value={commentLabel}
+          onchange={() => (labelTouched = true)}
+          disabled={posting}
+          ><option value="wanted">Wanted behavior</option><option
+            value="unwanted">Unwanted behavior</option
+          ><option value="mixed">Mixed / depends</option><option value=""
+            >No label</option
+          ></select
+        ></label
+      >
       <div class="comment-composer-footer">
-        <!-- <span id={'comment-help-' + fieldId}>Your comment will be public.</span> -->
+        <span id={'comment-help-' + fieldId} class="helper"
+          >Comments are real, public contributions.</span
+        >
         <button
           type="submit"
           class="button small-button"
@@ -357,12 +415,17 @@
       Be the first to comment.
     </p>{/if} -->
   <div class="comment-list">
-    {#each comments as comment (comment.id)}
+    {#each visibleRoots as comment (comment.id)}
       <div class="comment-thread">
         <CommentEntry
           {comment}
           {now}
           {signedIn}
+          {isAdmin}
+          onmoderated={async () => {
+            await refresh();
+            if (expanded) await loadRoots();
+          }}
           disabled={!ready || replying || deleting}
           onreply={() => startReply(comment.id)}
           ondelete={() => confirmDelete(comment)}
@@ -393,6 +456,11 @@
                 comment={reply}
                 {now}
                 {signedIn}
+                {isAdmin}
+                onmoderated={async () => {
+                  await refresh();
+                  await loadReplies(comment.id);
+                }}
                 disabled={!ready || replying || deleting}
                 onreply={() => startReply(comment.id)}
                 ondelete={() => confirmDelete(reply)}
@@ -421,6 +489,11 @@
                 comment={reply}
                 {now}
                 {signedIn}
+                {isAdmin}
+                onmoderated={async () => {
+                  await refresh();
+                  await loadReplies(comment.id);
+                }}
                 disabled={!ready || replying || deleting}
                 onreply={() => startReply(comment.id)}
                 ondelete={() => confirmDelete(reply)}
@@ -443,6 +516,15 @@
             {#if replyError}<p role="alert" class="discussion-error">
                 {replyError}
               </p>{/if}
+            <label
+              >Reply label <select bind:value={replyLabel} disabled={replying}
+                ><option value="wanted">Wanted behavior</option><option
+                  value="unwanted">Unwanted behavior</option
+                ><option value="mixed">Mixed / depends</option><option value=""
+                  >No label</option
+                ></select
+              ></label
+            >
             <div class="reply-composer-actions">
               <button
                 type="button"

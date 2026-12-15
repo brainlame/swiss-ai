@@ -9,6 +9,8 @@ datasource db {
 model Constitution {
  number Int @id @db.SmallInt
  text String
+ title String?
+ preview String?
  isSample Boolean @default(true) @map("is_sample")
  cases Case[]
  @@map("constitutions")
@@ -42,6 +44,7 @@ model Case {
  legacyVotes LegacyCaseVote[]
  comments CaseComment[]
  topicAssignment IssueTopicAssignment?
+ starterEntry StarterEntry?
  // SQL adds partial browsing indexes and a GIN trigram expression index.
  @@map("cases")
  @@schema("public")
@@ -98,6 +101,8 @@ model CaseComment {
  parentId String? @map("parent_id") @db.Uuid
  body String
  stance String @default("general")
+ label String?
+ isHidden Boolean @default(false) @map("is_hidden")
  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
  isDeleted Boolean @default(false) @map("is_deleted")
  case Case @relation(fields:[caseId], references:[id], onDelete:Cascade, onUpdate:NoAction)
@@ -187,5 +192,68 @@ model AvatarUpload {
  // SQL links auth.users ON DELETE CASCADE and validates MIME type and 2 MB size.
  @@index([userId],map:"avatar_uploads_user_idx")
  @@map("avatar_uploads")
+ @@schema("private")
+}
+
+// These private tables are reachable only through bounded, authorized RPCs.
+// SQL defines RLS, RPCs, moderation redaction, audit triggers, ordering and JSON validation.
+model ModerationAudit {
+ id BigInt @id @default(autoincrement())
+ targetKind String @map("target_kind")
+ targetId String @map("target_id") @db.Uuid
+ action String
+ moderatorId String? @map("moderator_id") @db.Uuid
+ reason String?
+ createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz
+ // moderator_id references auth.users ON DELETE SET NULL.
+ @@index([targetKind,targetId,createdAt],map:"moderation_audit_target_idx")
+ @@map("moderation_audit")
+ @@schema("private")
+}
+model StarterEntry {
+ issueId String @id @map("issue_id") @db.Uuid
+ position Int @unique
+ summary String?
+ issue Case @relation(fields:[issueId],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ // SQL makes position uniqueness deferrable.
+ @@map("starter_entries")
+ @@schema("private")
+}
+model StarterRevision {
+ id BigInt @id @default(autoincrement())
+ entries Json @db.JsonB
+ createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz
+ editorId String? @map("editor_id") @db.Uuid
+ presentations StarterPresentation[]
+ // editor_id references auth.users ON DELETE SET NULL. Entries contain IDs/order/editorial summaries only.
+ @@map("starter_revisions")
+ @@schema("private")
+}
+model StarterPresentation {
+ id BigInt @id @default(autoincrement())
+ userId String @map("user_id") @db.Uuid
+ revision BigInt
+ issueIds String[] @map("issue_ids") @db.Uuid
+ presentedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("presented_at") @db.Timestamptz
+ collection StarterRevision @relation(fields:[revision],references:[id],onDelete:NoAction,onUpdate:NoAction)
+ // user_id references auth.users ON DELETE CASCADE.
+ @@unique([userId,revision])
+ @@index([userId],map:"starter_presentations_user_idx")
+ @@map("starter_presentations")
+ @@schema("private")
+}
+model TopicRun {
+ id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ status String @default("running")
+ startedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("started_at") @db.Timestamptz
+ completedAt DateTime? @map("completed_at") @db.Timestamptz
+ issueCount Int @default(0) @map("issue_count")
+ topicCount Int? @map("topic_count")
+ issueIds String[] @default([]) @map("issue_ids") @db.Uuid
+ fingerprints Json @default("{}") @db.JsonB
+ failure String?
+ feedRevision BigInt? @map("feed_revision")
+ @@index([startedAt(sort:Desc)],map:"topic_runs_started_idx")
+ @@map("topic_runs")
  @@schema("private")
 }

@@ -13,7 +13,11 @@
   } = $props();
 </script>
 
-<section class="chat-evidence" aria-label="Attached conversation">
+<section
+  class="chat-evidence"
+  aria-label="Attached conversation"
+  data-tour="evidence"
+>
   <div class="evidence-heading">
     <h2>Attached conversation</h2>
     <div class="evidence-heading-actions">
@@ -46,7 +50,11 @@
           : 'Attached chatbot response'}
       >
         <h3>
-          {message.role === 'user' ? (sample ? 'User' : 'You') : 'Chatbot'}
+          {message.role === 'user'
+            ? onback
+              ? 'You'
+              : 'Participant'
+            : 'Chatbot'}
         </h3>
         <p>{message.text}</p>
       </article>

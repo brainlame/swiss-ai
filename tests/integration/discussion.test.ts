@@ -56,7 +56,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       }
     });
     afterAll(async () => {
-      await db.query('reset role');
       await db.query('rollback');
       await db.end();
     });
@@ -184,15 +183,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       );
       expect(JSON.stringify(data)).not.toContain(owner);
       expect(JSON.stringify(data)).not.toContain(other);
-      const direct = (
-        await db.query('select * from public.case_comments where case_id=$1', [
-          caseId,
-        ])
-      ).rows;
-      expect(direct).toHaveLength(2);
-      expect(JSON.stringify(direct)).not.toMatch(
-        /user_id|owner_id|@fixture.invalid/,
-      );
+      await denied('select * from public.case_comments where case_id=$1', [
+        caseId,
+      ]);
     });
     it('only authors can delete; tombstones retain replies and cannot be overwritten', async () => {
       await role('authenticated', other);
@@ -309,13 +302,26 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       const data = await summary();
       expect(data.threads.wanted.preview).toEqual([]);
       expect(data.threads.unwanted.preview).toEqual([]);
-      const result = await db.query(
-        'select public.discussion_comments($1) as data',
-        [caseId],
-      );
-      expect(
-        result.rows[0].data.items.map((c: { id: string }) => c.id),
-      ).toEqual(expect.arrayContaining([wanted, unwanted]));
+      const found = [];
+      let cursor: { created_at: string; id: string } | null = null;
+      do {
+        const result: import('pg').QueryResult<{
+          data: {
+            items: { id: string; created_at: string }[];
+            has_more: boolean;
+          };
+        }> = await db.query(
+          "select public.discussion_comments($1,null,$2,$3,'general') as data",
+          [caseId, cursor?.created_at ?? null, cursor?.id ?? null],
+        );
+        found.push(
+          ...result.rows[0].data.items.map((c: { id: string }) => c.id),
+        );
+        cursor = result.rows[0].data.has_more
+          ? (result.rows[0].data.items.at(-1) ?? null)
+          : null;
+      } while (cursor);
+      expect(found).toEqual(expect.arrayContaining([wanted, unwanted]));
       const replies = await db.query(
         "select public.discussion_comments($1,$2,p_stance=>'general') as data",
         [caseId, wanted],
@@ -329,14 +335,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       await db.query('select public.begin_delete($1)', [caseId]);
       await role('anon');
       expect(await summary()).toBeUndefined();
-      expect(
-        (
-          await db.query(
-            'select * from public.case_comments where case_id=$1',
-            [caseId],
-          )
-        ).rows,
-      ).toEqual([]);
+      await denied('select public.discussion_comments($1)', [caseId]);
       await role('authenticated', other);
       await denied('select public.vote_case($1,1::smallint)', [caseId]);
       await denied("select public.post_case_comment($1,$2,'hidden')", [

@@ -2932,3 +2932,105 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: -4px;
 }
+
+/* Shared participation foundation */
+.project-purpose {
+  max-width: 50rem;
+  margin: 3rem 0;
+}
+.project-purpose p {
+  line-height: 1.7;
+}
+.starter-section {
+  margin: 4rem 0;
+  border-block: 1px solid var(--line);
+  padding-block: 2rem;
+}
+.starter-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  margin-block: 1.5rem;
+}
+.starter-item {
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.starter-item h3 {
+  font-size: 1.1rem;
+  line-height: 1.5;
+  margin-top: 0;
+}
+.starter-item p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.starter-reflection {
+  max-width: 48rem;
+  font-size: 1.1rem;
+  line-height: 1.65;
+}
+.issue-summary {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.issue-summary h2 {
+  font-size: 1.2rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.issue-summary > p {
+  margin: 0;
+  line-height: 1.65;
+}
+.issue-summary .case-card-footer {
+  margin-top: auto;
+  flex-wrap: wrap;
+}
+.comment-guidance {
+  margin: 0.5rem 0 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.comment-guidance p {
+  margin: 0.25rem 0;
+}
+.comment-label-select {
+  font-size: 0.85rem;
+  max-width: 22rem;
+}
+.comment-label-select .helper {
+  font-weight: normal;
+}
+.comment-label {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 5px;
+  background: var(--surface-alt, var(--bg));
+  color: var(--muted);
+}
+.moderation-row {
+  border-bottom: 1px solid var(--line);
+  padding: 1.5rem 0;
+}
+.moderation-row h2 {
+  font-size: 1.1rem;
+}
+.topic-run-status {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+}
+.topic-run-status p {
+  margin: 0.3rem 0;
+}
+.topic-run-status .helper {
+  display: block;
+}
+.admin-issue-controls {
+  flex-wrap: wrap;
+}

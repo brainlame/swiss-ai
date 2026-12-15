@@ -221,7 +221,25 @@ export function openRouter(
   apiKey: string,
   fetcher = fetch,
   pause: (ms: number) => Promise<void> = wait,
+  jobSignal?: AbortSignal,
 ): Classifier {
+  const checkBudget = () => {
+    if (jobSignal?.aborted)
+      throw new TopicError(
+        'Topic generation reached this server’s time limit. Previous topics were preserved. Run the documented CLI command for a longer job.',
+      );
+  };
+  const sleep = async (ms: number) => {
+    checkBudget();
+    if (jobSignal) {
+      try {
+        await wait(ms, undefined, { signal: jobSignal });
+      } catch {
+        checkBudget();
+      }
+    } else await pause(ms);
+    checkBudget();
+  };
   return async (entries, reconcile = false) => {
     const payload = JSON.stringify(entries);
     if (entries.length > MAX_ENTRIES || Buffer.byteLength(payload) > MAX_BYTES)
@@ -263,7 +281,10 @@ export function openRouter(
         ],
       });
       let response;
-      const requestSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+      checkBudget();
+      const requestSignal = jobSignal
+        ? AbortSignal.any([jobSignal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+        : AbortSignal.timeout(REQUEST_TIMEOUT_MS);
       try {
         response = await fetcher(ENDPOINT, {
           method: 'POST',
@@ -277,13 +298,14 @@ export function openRouter(
           signal: requestSignal,
         });
       } catch {
+        checkBudget();
         if (attempt === 2)
           throw new TopicError(
             requestSignal.aborted
               ? 'OpenRouter did not return response headers within 180 seconds after three attempts.'
               : 'OpenRouter could not be reached after three attempts.',
           );
-        await pause(1000 * 2 ** attempt);
+        await sleep(1000 * 2 ** attempt);
         continue;
       }
       if (!response.ok) {
@@ -313,7 +335,7 @@ export function openRouter(
           [408, 429, 500, 502, 503, 504].includes(response.status) &&
           retryAfter <= 120000
         ) {
-          await pause(
+          await sleep(
             Math.max(
               (response.status === 429 ? 15000 : 1000) * 2 ** attempt,
               retryAfter,
@@ -332,6 +354,7 @@ export function openRouter(
         );
       }
       const bodyText = await response.text().catch(() => null);
+      checkBudget();
       let result;
       try {
         if (bodyText?.trim()) result = JSON.parse(bodyText);
@@ -406,7 +429,7 @@ export function openRouter(
           `${failure} Failed ${stage} after three attempts (${entries.length} entries).`,
         );
       }
-      await pause(1000 * 2 ** attempt);
+      await sleep(1000 * 2 ** attempt);
     }
   };
 }

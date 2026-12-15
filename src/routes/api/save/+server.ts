@@ -65,7 +65,7 @@ export const POST = async ({ locals, request, url }) => {
   } catch (e) {
     error(400, (e as Error).message);
   }
-  if (Array.isArray(transcript)) {
+  if (version === 1 && Array.isArray(transcript)) {
     for (let i = 0; i < transcript.length; i += 2)
       if (selectReply(transcript[i].text).text !== transcript[i + 1].text)
         error(

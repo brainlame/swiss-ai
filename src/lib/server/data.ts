@@ -17,9 +17,9 @@ export function requireUser(event: Pick<RequestEvent, 'locals' | 'url'>) {
 export async function constitutions(db: SupabaseClient) {
   const { data, error: e } = await db
     .from('constitutions')
-    .select('number,text,is_sample')
+    .select('number,text,is_sample,title,preview')
     .order('number');
-  if (e) error(503, 'Principles are unavailable. Please retry.');
+  if (e) error(503, 'Charter articles are unavailable. Please retry.');
   return data;
 }
 export async function withImages<T extends { id: string }>(
@@ -45,13 +45,6 @@ export async function withImages<T extends { id: string }>(
       'Issue authors could not be loaded. Apply the profile migration and retry.',
     );
   const images = data ?? [];
-  const { data: urls, error: signError } = images.length
-    ? await db.storage.from('screenshots').createSignedUrls(
-        images.map((s) => s.storage_path),
-        3600,
-      )
-    : { data: [], error: null };
-  if (signError) error(503, 'Screenshots could not be loaded. Please retry.');
   return avatarUrls(
     db,
     rows.map((r) => ({
@@ -61,7 +54,7 @@ export async function withImages<T extends { id: string }>(
         .filter((s) => s.case_id === r.id)
         .map((s) => ({
           ...s,
-          url: urls?.find((u) => u.path === s.storage_path)?.signedUrl ?? '',
+          url: `/api/issues/${r.id}/evidence/${s.display_order}`,
         })) as Screenshot[],
     })),
   );
@@ -82,6 +75,8 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
       );
     if (e) error(503, 'Issues could not be loaded. Please retry.');
     rows = (data ?? []) as typeof rows;
+    const state = await db.rpc('issue_overview');
+    revision = state.data?.revision ?? null;
   } else {
     let params;
     try {
@@ -152,9 +147,9 @@ export async function getCase(
     !data ||
     (!owner &&
       data.status !== 'published' &&
-      !(allowDeleting && data.status === 'deleting'))
+      !(allowDeleting && ['deleting', 'hidden'].includes(data.status)))
   )
-    error(404, 'Issue not found.');
+    error(404, 'This issue is unavailable.');
   return (await withImages(db, [data]))[0] as CaseRecord;
 }
 export async function cleanup(

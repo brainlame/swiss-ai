@@ -19,15 +19,18 @@ export async function publishTopics(
   const db = new pg.Client({
     connectionString: config.databaseUrl,
     connectionTimeoutMillis: 10000,
+    query_timeout: 15000,
   });
   try {
     await db.connect();
-    await checkOpenRouterQuota(config.apiKey);
     return await synthesize(
       db,
       automaticManifest,
-      openRouter(config.apiKey),
+      openRouter(config.apiKey, fetch, undefined, AbortSignal.timeout(240000)),
       beforePublish,
+      async () => {
+        await checkOpenRouterQuota(config.apiKey!);
+      },
     );
   } finally {
     await db.end();

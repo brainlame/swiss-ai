@@ -26,10 +26,15 @@ import { automaticManifest } from '../../scripts/topic-automatic.ts';
 import { publishTopics } from '#lib/server/topic-synthesis.js';
 beforeEach(() => {
   for (const fn of Object.values(deps)) fn.mockReset();
+  deps.synthesize.mockImplementation(
+    async (_db, _manifest, _classifier, _guard, prepare) => {
+      await prepare();
+      return { topics: 1, issues: 2, revision: '3' };
+    },
+  );
 });
 describe('website synthesis bridge', () => {
   it('uses the shared CLI engine, quota check and publication guard', async () => {
-    deps.synthesize.mockResolvedValue({ topics: 1, issues: 2, revision: '3' });
     const guard = vi.fn();
     expect(
       await publishTopics(
@@ -43,6 +48,7 @@ describe('website synthesis bridge', () => {
       automaticManifest,
       deps.classifier,
       guard,
+      expect.any(Function),
     );
     expect(deps.end).toHaveBeenCalledOnce();
   });
@@ -55,7 +61,7 @@ describe('website synthesis bridge', () => {
       ),
     ).rejects.toThrow('Quota unavailable');
     expect(deps.end).toHaveBeenCalledOnce();
-    expect(deps.synthesize).not.toHaveBeenCalled();
+    expect(deps.synthesize).toHaveBeenCalledOnce();
   });
   it('reports missing configuration without connecting or calling the model', async () => {
     await expect(publishTopics({}, async () => {})).rejects.toThrow(

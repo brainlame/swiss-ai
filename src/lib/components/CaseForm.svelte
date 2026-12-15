@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '#lib/id.js';
   import { onMount, untrack } from 'svelte';
   import { goto, beforeNavigate } from '$app/navigation';
   import {
@@ -44,7 +45,7 @@
         improvement = saved.improvement;
         behavior = saved.behavior;
       }
-      id = saved?.id || crypto.randomUUID();
+      id = saved?.id || newId();
     }
     ready = true;
   });
@@ -163,7 +164,7 @@
             bind:group={behavior}
             required
             aria-describedby="behavior-help"
-          /> Bad / unwanted behavior</label
+          /> Unwanted behavior</label
         >
         <label
           ><input
@@ -173,7 +174,7 @@
             bind:group={behavior}
             required
             aria-describedby="behavior-help"
-          /> Good / wanted behavior</label
+          /> Wanted behavior</label
         >
         {#if initial && !initial.behavior}<p class="helper">
             Choose a behavior to save this older issue.
@@ -200,15 +201,16 @@
           placeholder="What stood out to you?"></textarea>
       </div>
     </section>
-    <section class="form-section" aria-label="Suggested change">
+    <section class="form-section" aria-label="Your preference">
       <div class="field-body">
         <label id="improvement-label" for="improvement"
-          >Proposed change <span class="required" aria-hidden="true"
+          >What would you prefer? <span class="required" aria-hidden="true"
             >Required</span
           ></label
         >
         <p class="helper" id="improvement-help">
-          Suggest how the AI’s behavior could improve.
+          Explain what you’d want the AI to do and why. It need not fit an
+          existing Charter article.
         </p>
         <textarea
           id="improvement"

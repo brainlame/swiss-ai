@@ -2,7 +2,7 @@
   import { page } from '$app/state';
 </script>
 
-<svelte:head><title>Something went wrong · AI Constitution</title></svelte:head>
+<svelte:head><title>Something went wrong · Swiss AI</title></svelte:head>
 <div class="empty-state">
   <p class="error-code">{page.status}</p>
   <h1>
@@ -11,6 +11,6 @@
   <p>{page.error?.message}</p>
   <p>
     <a class="button" href={page.url.pathname + page.url.search}>Try again</a>
-    <a href="/">Back to the constitution</a>
+    <a href="/">Back to Home</a>
   </p>
 </div>

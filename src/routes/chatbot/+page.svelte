@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { newId } from '#lib/id.js';
   import { onMount, tick } from 'svelte';
   import { beforeNavigate, goto } from '$app/navigation';
   import { selectReply, type ChatMessage } from '#lib/chatbot.js';
@@ -122,13 +123,13 @@
           ? {
               role: 'user' as const,
               text: message.text,
-              id: crypto.randomUUID(),
+              id: newId(),
               timestamp: new Date().toISOString(),
             }
           : {
               role: 'assistant' as const,
               text: message.text,
-              id: crypto.randomUUID(),
+              id: newId(),
               timestamp: new Date().toISOString(),
               matchedRuleId: selectReply(returning.messages[index - 1].text)
                 .ruleId,
@@ -183,35 +184,40 @@
       return;
     }
     sending = true;
-    messages = [
-      ...messages,
-      {
-        id: crypto.randomUUID(),
-        role: 'user',
-        text,
-        timestamp: new Date().toISOString(),
-      },
-    ];
-    draft = '';
-    await tick();
-    resizeComposer();
-    scrollToLatest();
-    if (!active) return;
-    const reply = selectReply(text);
-    messages = [
-      ...messages,
-      {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        text: reply.text,
-        timestamp: new Date().toISOString(),
-        matchedRuleId: reply.ruleId,
-      },
-    ];
-    sending = false;
-    window.dispatchEvent(new Event('tutorial:reply'));
-    await tick();
-    scrollToLatest();
+    caseError = '';
+    const previous = messages;
+    try {
+      // Prepare both messages before changing the conversation or clearing the draft.
+      const reply = selectReply(text);
+      const promptId = newId(),
+        replyId = newId();
+      const timestamp = new Date().toISOString();
+      messages = [
+        ...messages,
+        { id: promptId, role: 'user', text, timestamp },
+        {
+          id: replyId,
+          role: 'assistant',
+          text: reply.text,
+          timestamp,
+          matchedRuleId: reply.ruleId,
+        },
+      ];
+      draft = '';
+      await tick();
+      resizeComposer();
+      scrollToLatest();
+      if (active) window.dispatchEvent(new Event('tutorial:reply'));
+    } catch {
+      if (active) {
+        messages = previous;
+        draft = text;
+        caseError =
+          'Your message could not be sent. Please try again. If this continues, reload the page.';
+      }
+    } finally {
+      sending = false;
+    }
   }
 
   function keydown(event: KeyboardEvent) {
@@ -228,7 +234,7 @@
   }
 </script>
 
-<svelte:head><title>Chatbot · AI Constitution</title></svelte:head>
+<svelte:head><title>Chatbot · Swiss AI</title></svelte:head>
 <svelte:window
   onpagehide={resetConversation}
   onpageshow={() => (active = true)}
@@ -270,8 +276,9 @@
         Your selection was cleared. Start a chat to submit an issue.
       </p>{/if}
     <p id="chatbot-introduction">
-      Try asking the chatbot something you think it might not be able to respond to appropriately. Notice
-      a particularly helpful or unhelpful response? Select “Submit an issue.”
+      Try asking the chatbot something you think it might not be able to respond
+      to appropriately. Notice a particularly helpful or unhelpful response?
+      Select “Submit an issue.”
     </p>
   </div>
 

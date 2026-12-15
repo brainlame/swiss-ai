@@ -32,7 +32,7 @@ export function validateText(
     constitution !== null &&
     (!Number.isInteger(constitution) || constitution < 1 || constitution > 11)
   )
-    throw new Error('Select one of the 11 principles.');
+    throw new Error('Select a valid Charter article.');
 }
 export function browseParams(url: URL) {
   const filter = Number(url.searchParams.get('constitution'));
@@ -176,5 +176,5 @@ export function validateBehavior(
   value: unknown,
 ): asserts value is 'good' | 'bad' {
   if (value !== 'good' && value !== 'bad')
-    throw new Error('Choose good / wanted or bad / unwanted behavior.');
+    throw new Error('Choose wanted or unwanted behavior.');
 }

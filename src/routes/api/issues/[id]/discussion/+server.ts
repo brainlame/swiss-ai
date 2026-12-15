@@ -1,3 +1,4 @@
+import { writeFailure } from '#lib/server/write-errors.js';
 import { avatarUrls } from '#lib/server/profiles.js';
 import { error, json } from '@sveltejs/kit';
 import { UUID } from '#lib/validation.js';
@@ -33,7 +34,6 @@ export const GET = async ({ params, url, locals }) => {
   const summary = await discussions(locals.supabase, [params.id]);
   if (!summary) error(503, 'Discussion is unavailable. Please retry.');
   if (!summary[0]) error(404, 'Issue not found.');
-  if (!summary[0].my_vote) error(403, 'Vote to see the discussion.');
   const { data, error: e } = await locals.supabase.rpc('discussion_comments', {
     p_case: params.id,
     p_parent: parent,
@@ -103,13 +103,23 @@ export const POST = async ({ params, url, locals, request }) => {
         (typeof body.parent !== 'string' || !UUID.test(body.parent)))
     )
       error(400, 'Invalid comment or thread.');
-    rpc = 'post_case_comment';
+    if (
+      body.label !== undefined &&
+      body.label !== null &&
+      !['wanted', 'unwanted', 'mixed'].includes(body.label)
+    )
+      error(400, 'Choose a valid comment label.');
+    rpc = 'post_labeled_comment';
     args = {
       p_case: params.id,
       p_id: body.id,
       p_body: body.body,
       p_parent: body.parent,
-      ...(body.stance === undefined ? {} : { p_stance: body.stance }),
+      p_label:
+        body.label ??
+        (body.stance === 'wanted' || body.stance === 'unwanted'
+          ? body.stance
+          : null),
     };
   } else if (body.action === 'delete') {
     if (typeof body.id !== 'string' || !UUID.test(body.id))
@@ -118,6 +128,13 @@ export const POST = async ({ params, url, locals, request }) => {
     args = { p_case: params.id, p_id: body.id };
   } else error(400, 'Invalid discussion action.');
   const { data, error: e } = await locals.supabase.rpc(rpc, args);
+  if (
+    e &&
+    ['42883', '42P01', '42703', 'PGRST202', 'PGRST204'].includes(e.code)
+  ) {
+    const failure = writeFailure(e, 'comment');
+    error(failure.status, failure.message);
+  }
   if (e)
     error(
       e.code === '42501' ? 403 : e.code === 'P0002' ? 404 : 400,

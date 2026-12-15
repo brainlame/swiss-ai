@@ -10,11 +10,13 @@
     signedIn,
     onvote,
     sample = false,
+    isAdmin = false,
   }: {
     caseId: string;
     initial: Discussion | null;
     signedIn: boolean;
     sample?: boolean;
+    isAdmin?: boolean;
     onvote?: () => void;
   } = $props();
   let discussion = $state<Discussion | null>(untrack(() => initial));
@@ -119,6 +121,7 @@
     <div class="discussion-panel">
       <div
         class="vote-choices"
+        data-tour="judgment"
         role="group"
         aria-label="How would you classify this behavior?"
       >
@@ -197,21 +200,21 @@
         {/if}
       </div>
       {#if voting}<p class="sr-only" role="status">Saving vote…</p>{/if}
-      {#if discussion.my_vote}
-        <div class="unified-comments">
-          <CommentThread
-            {caseId}
-            initial={discussion}
-            side="general"
-            {signedIn}
-            {now}
-            {ready}
-            {signIn}
-            {read}
-            {mutate}
-          />
-        </div>
-      {/if}
+      <div class="unified-comments">
+        <CommentThread
+          {caseId}
+          initial={discussion}
+          currentVote={discussion.my_vote}
+          {isAdmin}
+          side="general"
+          {signedIn}
+          {now}
+          {ready}
+          {signIn}
+          {read}
+          {mutate}
+        />
+      </div>
     </div>
   {:else}<p class="discussion-error">
       Voting and comments are temporarily unavailable.

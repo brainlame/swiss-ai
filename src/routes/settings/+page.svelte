@@ -14,7 +14,7 @@
     dismissed = $state(false);
 </script>
 
-<svelte:head><title>Settings · AI Constitution</title></svelte:head>
+<svelte:head><title>Settings · Swiss AI</title></svelte:head>
 <div class="settings-page">
   <h1>Settings</h1>
   <section class="settings-card">

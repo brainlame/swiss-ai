@@ -87,6 +87,8 @@ async function seed() {
     await db.query('delete from private.profiles');
     await db.query('delete from private.avatar_uploads');
     await db.query("delete from storage.objects where bucket_id='avatars'");
+    await db.query('delete from private.starter_entries');
+    await db.query('delete from private.topic_runs');
     await db.query('delete from private.admin_members');
     await db.query(
       `delete from public.cases where id in(
@@ -111,7 +113,7 @@ async function seed() {
       const id = 'eeeeeeee-0000-4000-8000-' + String(i + 1).padStart(12, '0'),
         path = id + '/' + randomUUID() + '.png';
       await db.query(
-        "insert into public.cases(id,constitution_number,description,improvement,status,created_at,version,behavior) values($1,$2,$3,$4,'published',$5,2,$6)",
+        "insert into public.cases(id,constitution_number,description,improvement,status,created_at,version,behavior,transcript) values($1,$2,$3,$4,'published',$5,2,$6,$7)",
         [
           id,
           (i % 11) + 1,
@@ -123,6 +125,18 @@ async function seed() {
             : 'Offer clear explanations for everyday questions.',
           new Date(Date.UTC(2026, 0, 26 - i)).toISOString(),
           i === 0 ? null : i % 2 === 0 ? 'good' : 'bad',
+          i === 0
+            ? JSON.stringify([
+                {
+                  role: 'user',
+                  text: 'A synthetic question about uncertainty',
+                },
+                {
+                  role: 'assistant',
+                  text: 'I am not sure. Here is a way to check.',
+                },
+              ])
+            : null,
         ],
       );
       await db.query('insert into private.case_owners values($1,$2)', [
@@ -159,7 +173,12 @@ async function seed() {
             : 'Discussion fixture root ' + i;
       await db.query(
         "insert into public.case_comments(id,case_id,body,created_at,stance) values($1,$2,$3,$4,'wanted')",
-        [id, caseId, body, new Date(Date.now() - i * 3600000).toISOString()],
+        [
+          id,
+          caseId,
+          body,
+          new Date(Date.now() - (15 - i) * 3600000).toISOString(),
+        ],
       );
       await db.query('insert into private.comment_owners values($1,$2)', [
         id,
@@ -228,6 +247,43 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
+  if (path === '/__test/starters' && req.method === 'POST') {
+    const db = await pool.connect();
+    try {
+      await db.query('begin');
+      await db.query("select set_config('request.jwt.claim.sub',$1,true)", [
+        users[2].id,
+      ]);
+      await db.query(
+        'insert into private.admin_members(user_id) values($1) on conflict do nothing',
+        [users[2].id],
+      );
+      await db.query(
+        'select public.curate_starters((select max(id) from private.starter_revisions),$1)',
+        [
+          JSON.stringify(
+            body.empty
+              ? []
+              : [
+                  {
+                    id: 'eeeeeeee-0000-4000-8000-000000000001',
+                    summary:
+                      'A chatbot admits uncertainty. What would you want it to do?',
+                  },
+                ],
+          ),
+        ],
+      );
+      await db.query('commit');
+      send(200, { ok: true });
+    } catch (e) {
+      await db.query('rollback');
+      send(500, { message: e.message });
+    } finally {
+      db.release();
+    }
+    return;
+  }
   if (path === '/__test/storage-failure' && req.method === 'POST') {
     failStorageDelete = body.fail === true;
     send(200, { ok: true });
@@ -261,6 +317,10 @@ const server = http.createServer(async (req, res) => {
       await pool.query('insert into private.case_owners values($1,$2)', [
         id,
         users[0].id,
+      ]);
+    } else if (body.action === 'hide') {
+      await pool.query("update public.cases set status='hidden' where id=$1", [
+        body.id,
       ]);
     } else if (body.action === 'topics') {
       await pool.query(`insert into public.issue_topics(id,name) values('fixture-citations','Citation checks');
@@ -419,6 +479,15 @@ const server = http.createServer(async (req, res) => {
     if (path.startsWith('/rest/v1/rpc/')) {
       const name = path.split('/').pop();
       const allowed = [
+        'starter_collection',
+        'record_starter_presentation',
+        'curate_starters',
+        'save_starter_collection',
+        'admin_starter_collection',
+        'moderation_items',
+        'moderate_contribution',
+        'topic_run_status',
+        'post_labeled_comment',
         'my_profile',
         'save_profile',
         'case_authors',
@@ -463,7 +532,7 @@ const server = http.createServer(async (req, res) => {
         await db.query(
           sql,
           keys.map((k) =>
-            k === 'p_transcript' && body[k] !== null
+            ['p_transcript', 'p_entries'].includes(k) && body[k] !== null
               ? JSON.stringify(body[k])
               : body[k],
           ),
@@ -489,7 +558,7 @@ const server = http.createServer(async (req, res) => {
       let sql = 'select ' + columns + ' from public.' + table;
       const params = [];
       const conditions = [];
-      for (const key of ['id', 'case_id']) {
+      for (const key of ['id', 'case_id', 'display_order', 'status']) {
         const v = url.searchParams.get(key);
         if (v?.startsWith('eq.')) {
           params.push(v.slice(3));
@@ -541,6 +610,25 @@ const server = http.createServer(async (req, res) => {
       committed = true;
       if (!file) {
         send(404, { message: 'Image not found' });
+        return;
+      }
+      res.writeHead(200, { 'content-type': file.mime });
+      res.end(file.bytes);
+      return;
+    } else if (
+      path.startsWith('/storage/v1/object/' + bucket + '/') &&
+      req.method === 'GET'
+    ) {
+      const p = path.slice(('/storage/v1/object/' + bucket + '/').length);
+      const allowed = await db.query(
+        'select name from storage.objects where bucket_id=$1 and name=$2',
+        [bucket, p],
+      );
+      const file = allowed.rowCount ? files.get(p) : null;
+      await db.query('commit');
+      committed = true;
+      if (!file) {
+        send(404, { message: 'Evidence unavailable' });
         return;
       }
       res.writeHead(200, { 'content-type': file.mime });

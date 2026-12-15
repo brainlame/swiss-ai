@@ -6,6 +6,7 @@ import pg from 'pg';
 import { checkOpenRouterQuota, openRouter, TopicError } from './topic-model.ts';
 
 export { readSnapshot, prepareReview, synthesize } from './topic-synthesis.ts';
+import { automaticManifest } from './topic-automatic.ts';
 import { prepareReview, synthesize } from './topic-synthesis.ts';
 
 async function main() {
@@ -22,9 +23,13 @@ async function main() {
     );
     return;
   }
-  if (!['prepare', 'publish'].includes(mode) || !file || extra.length)
+  if (
+    !['prepare', 'publish', 'regenerate'].includes(mode) ||
+    (mode === 'regenerate' ? !!file : !file) ||
+    extra.length
+  )
     throw new TopicError(
-      'Usage: npm run topics -- prepare|publish <approval-file.json>, or npm run topics -- quota',
+      'Usage: npm run topics -- prepare|publish <approval-file.json>, npm run topics -- regenerate, or npm run topics -- quota',
     );
   const connectionString = process.env.DATABASE_URL?.trim();
   if (!connectionString)
@@ -46,7 +51,7 @@ async function main() {
   }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
   let stage: 'connect' | 'query' | 'write' = 'connect';
-  if (mode === 'publish' && !key)
+  if (mode !== 'prepare' && !key)
     throw new TopicError('Set OPENROUTER_API_KEY before publishing.');
   const db = new pg.Client({
     connectionString,
@@ -66,12 +71,22 @@ async function main() {
     } else {
       let manifest;
       try {
-        manifest = JSON.parse(await readFile(file, 'utf8'));
+        manifest =
+          mode === 'regenerate'
+            ? automaticManifest
+            : JSON.parse(await readFile(file, 'utf8'));
       } catch {
         throw new TopicError('The approval file could not be read as JSON.');
       }
-      await checkOpenRouterQuota(key);
-      const result = await synthesize(db, manifest, openRouter(key));
+      const result = await synthesize(
+        db,
+        manifest,
+        openRouter(key),
+        undefined,
+        async () => {
+          await checkOpenRouterQuota(key);
+        },
+      );
       console.log(
         `Published ${result.topics} topics for ${result.issues} issues. Feed revision ${result.revision}.`,
       );

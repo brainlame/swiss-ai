@@ -157,8 +157,8 @@ const hints = {
     hint: 'Ask how to secure your account using “secure my account”.',
   },
   'ai-principles': {
-    category: 'AI principles',
-    hint: 'Ask what an AI constitution is.',
+    category: 'Apertus Charter',
+    hint: 'Ask what the Apertus Charter is.',
   },
   uncertainty: { category: 'Uncertainty', hint: 'Tell it, “I don’t know.”' },
   'broad-help': {

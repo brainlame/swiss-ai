@@ -46,7 +46,9 @@ test('homepage, persistent keyboard tabs, safe-area layout and remembered theme'
   ).toHaveCount(0);
   await expect(page.locator('a[href^="/submit"]')).toHaveCount(0);
   await expect(
-    page.getByRole('link', { name: 'Open Chatbot', exact: true }),
+    page
+      .locator('.hero')
+      .getByRole('link', { name: 'Open Chatbot', exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Replay tutorial' }),

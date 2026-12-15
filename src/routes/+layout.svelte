@@ -68,7 +68,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header>
   <div class="header-inner">
-    <a class="brand" href="/" onclick={close}>AI Constitution</a>
+    <a class="brand" href="/" onclick={close}>Swiss AI</a>
     <div class="header-actions">
       <button
         class="theme-button"
@@ -136,8 +136,8 @@
   ></div>{/if}
 <main id="main" tabindex="-1">{@render children()}</main>
 <footer>
-  <a class="footer-brand" href="/">AI Constitution</a><span
-    >Sample principles, open for discussion.</span
+  <a class="footer-brand" href="/">Swiss AI</a><span
+    >AI behavior, open for discussion.</span
   >
 </footer>
 <nav class="bottom-tabs" aria-label="Main navigation">

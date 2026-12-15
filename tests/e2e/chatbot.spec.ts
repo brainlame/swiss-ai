@@ -250,14 +250,16 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await expect(evidence.locator('textarea,input,img,script')).toHaveCount(0);
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await expect(
-    page.getByRole('radio', { name: 'Bad / unwanted behavior' }),
+    page.getByRole('radio', { name: 'Unwanted behavior', exact: true }),
   ).toBeChecked();
   const description = 'Full conversation browser fixture';
   await page.getByLabel('Description', { exact: false }).fill(description);
   await page
-    .getByLabel('Proposed change', { exact: false })
+    .getByLabel('What would you prefer?', { exact: false })
     .fill('Explain how an answer can be verified.');
-  await page.getByRole('radio', { name: 'Good / wanted behavior' }).check();
+  await page
+    .getByRole('radio', { name: 'Wanted behavior', exact: true })
+    .check();
   await page.screenshot({
     path: info.outputPath('conversation-case-form.png'),
     fullPage: true,
@@ -285,9 +287,7 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+$/);
   const detail = page.url();
   await expect(evidence.locator('article')).toHaveCount(4);
-  await expect(page.locator('.behavior-label')).toHaveText(
-    'Good / wanted behavior',
-  );
+  await expect(page.locator('.behavior-label')).toHaveText('Wanted behavior');
   await page.screenshot({
     path: info.outputPath('conversation-case-detail.png'),
     fullPage: true,
@@ -318,15 +318,15 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await page
     .getByLabel('Description', { exact: false })
     .fill(description + ' updated');
-  await page.getByRole('radio', { name: 'Bad / unwanted behavior' }).check();
+  await page
+    .getByRole('radio', { name: 'Unwanted behavior', exact: true })
+    .check();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page).toHaveURL(detail);
   expect(await evidence.locator('article p').allTextContents()).toEqual(
     originals,
   );
-  await expect(page.locator('.behavior-label')).toHaveText(
-    'Bad / unwanted behavior',
-  );
+  await expect(page.locator('.behavior-label')).toHaveText('Unwanted behavior');
   await page.getByRole('button', { name: 'Delete issue', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Delete this issue?' })
@@ -365,4 +365,44 @@ test('chatbot: missing or refreshed snapshots return to Chatbot with guidance', 
     'Your selection was cleared',
   );
   await expect(page.locator('input[type=file]')).toHaveCount(0);
+});
+
+test('Send works without randomUUID and recovers from message-creation failure', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'randomUUID', {
+      configurable: true,
+      value: undefined,
+    });
+  });
+  await signIn(page);
+  await send(page, 'hello');
+  await page.evaluate(() => {
+    (window as any).restoreRandom = crypto.getRandomValues.bind(crypto);
+    Object.defineProperty(crypto, 'getRandomValues', {
+      configurable: true,
+      value: () => {
+        throw new Error('Synthetic failure');
+      },
+    });
+  });
+  await page.getByLabel('Message', { exact: true }).fill('A draft to retry');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('could not be sent');
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue(
+    'A draft to retry',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Send', exact: true }),
+  ).toBeEnabled();
+  await expect(page.locator('.chat-message')).toHaveCount(2);
+  await page.evaluate(() =>
+    Object.defineProperty(crypto, 'getRandomValues', {
+      configurable: true,
+      value: (window as any).restoreRandom,
+    }),
+  );
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('.chat-message')).toHaveCount(4);
 });

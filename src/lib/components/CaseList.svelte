@@ -1,8 +1,6 @@
 <script lang="ts">
-  import Avatar from '#lib/components/Avatar.svelte';
+  import IssueSummary from '#lib/components/IssueSummary.svelte';
   import SynthesizeTopics from '#lib/components/SynthesizeTopics.svelte';
-  import DeleteIssue from '#lib/components/DeleteIssue.svelte';
-  import CaseDiscussion from '#lib/components/CaseDiscussion.svelte';
   import LineIcon from '#lib/components/LineIcon.svelte';
   import IssueOverview from '#lib/components/IssueOverview.svelte';
   import type {
@@ -11,10 +9,9 @@
   } from '#lib/issue-overview.js';
   import ConversationArt from '#lib/components/ConversationArt.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { goto, snapshot } from '$app/navigation';
   import { page, navigating } from '$app/state';
   import type { CaseSummary, Constitution } from '#lib/types.js';
-  import { date, behaviorLabel } from '#lib/types.js';
   let {
     data,
   }: {
@@ -174,10 +171,48 @@
       if (current === generation) busy = false;
     }
   }
+  function capture() {
+    return {
+      actor: page.data.tutorialAccount,
+      admin: data.isAdmin,
+      y: window.scrollY,
+      query: page.url.search,
+      items: $state.snapshot(items),
+      hasMore,
+      nextCursor,
+      revision,
+    };
+  }
+  async function restore(saved: ReturnType<typeof capture>) {
+    if (
+      !saved ||
+      saved.query !== page.url.search ||
+      saved.actor !== page.data.tutorialAccount ||
+      saved.admin !== data.isAdmin
+    )
+      return;
+    await import('svelte').then(({ tick }) => tick());
+    if (saved.revision !== null && saved.revision === data.revision) {
+      items = saved.items;
+      hasMore = saved.hasMore;
+      nextCursor = saved.nextCursor;
+      revision = saved.revision;
+      await import('svelte').then(({ tick }) => tick());
+      window.scrollTo({ top: saved.y, behavior: 'instant' });
+    } else {
+      forceStale = true;
+    }
+  }
+
+  snapshot({
+    id: 'participation-issue-list',
+    capture,
+    restore: (saved) => void restore(saved),
+  });
 </script>
 
 <svelte:head
-  ><title>{data.mine ? 'My Issues' : 'All Issues'} · AI Constitution</title
+  ><title>{data.mine ? 'My Issues' : 'All Issues'} · Swiss AI</title
   ></svelte:head
 >
 <div class="page-heading issues-heading">
@@ -207,7 +242,13 @@
   />{/if}
 {#if !data.mine}
   <div class="admin-issue-controls">
-    <a class="button secondary" href="/my-issues">My Issues</a>
+    <a class="button secondary" href="/my-issues">My Issues</a><a
+      class="button secondary"
+      href="/chatbot">Try your own example</a
+    >
+    {#if data.isAdmin}<a href="/moderation">Moderation</a><a href="/starters"
+        >Curate examples</a
+      >{/if}
     {#if data.isAdmin}<SynthesizeTopics
         onPublished={async () => {
           activity++;
@@ -222,6 +263,7 @@
 {/if}
 <form
   class="filter-bar"
+  data-tour="issue-filters"
   data-ready={ready}
   oninput={filterInput}
   onsubmit={(event) => {
@@ -335,91 +377,17 @@
     class="case-grid discussion-feed"
     data-sveltekit-preload-data="false"
   >
-    {#each items as item (item.id)}<article
-        class="case-card discussion-card"
-        aria-label="Citizen issue"
-      >
-        <div class="case-card-content">
-          <div class="case-card-top">
-            {#if item.is_sample}<span class="sample-label">Sample issue</span
-              >{/if}
-            {#if item.constitution_number}<span class="pill"
-                >Principle #{item.constitution_number}</span
-              >{/if}<span
-              class="behavior-label"
-              class:good={item.behavior === 'good'}
-              >{behaviorLabel(item.behavior)}</span
-            >
-          </div>
-          <h2>
-            <a
-              href={item.status === 'deleting'
-                ? '/issues/' + item.id + '/edit'
-                : '/issues/' + item.id}
-              >{item.description.length > 200
-                ? item.description.slice(0, 200) + '…'
-                : item.description}</a
-            >
-          </h2>
-          <div class="case-proposal-preview">
-            <span class="proposal-icon"><LineIcon name="edit" size={20} /></span
-            >
-            <div>
-              <strong>Proposed change</strong>
-              <p>
-                {item.improvement.length > 250
-                  ? item.improvement.slice(0, 250) + '…'
-                  : item.improvement}
-              </p>
-            </div>
-          </div>
-          <div class="case-meta">
-            <span class="profile-identity"
-              ><Avatar src={item.avatar_url} />{item.author ??
-                'Name not set'}</span
-            ><time datetime={item.created_at}>{date(item.created_at)}</time>
-          </div>
-          {#if item.status === 'deleting'}<p class="notice error">
-              Deletion pending
-            </p>
-          {:else}<CaseDiscussion
-              caseId={item.id}
-              initial={item.discussion}
-              sample={item.is_sample}
-              signedIn={!!page.data.signedIn}
-              onvote={() => activity++}
-            />{/if}
-          <div class="case-card-footer">
-            {#if !data.mine && data.isAdmin}
-              <DeleteIssue
-                id={item.id}
-                description={item.description}
-                disabled={busy}
-                onDeleted={async () => {
-                  items = items.filter((row) => row.id !== item.id);
-                  deletionNotice = 'Issue deleted.';
-                  forceStale = true;
-                  activity++;
-                  await refreshRanking();
-                }}
-              />
-            {/if}
-            {#if data.mine}<a
-                class="manage-link"
-                href={'/issues/' + item.id + '/edit'}
-                >{item.status === 'deleting'
-                  ? 'Retry deletion'
-                  : 'Edit issue'}</a
-              >{/if}
-            <a
-              class="button secondary open-issue"
-              href={item.status === 'deleting'
-                ? '/issues/' + item.id + '/edit'
-                : '/issues/' + item.id}>Open issue</a
-            >
-          </div>
-        </div>
-      </article>{/each}
+    {#each items as item (item.id)}<IssueSummary
+        {item}
+        mine={data.mine}
+        isAdmin={!data.mine && data.isAdmin}
+        onChanged={async (notice) => {
+          deletionNotice = notice ?? 'Issues updated.';
+          forceStale = true;
+          activity++;
+          await refreshRanking();
+        }}
+      />{/each}
   </div>{:else}<div class="empty-state">
     <h2>
       {active
@@ -430,7 +398,7 @@
     </h2>
     <p>
       {active
-        ? 'Try a different search or principle.'
+        ? 'Try another search or topic.'
         : data.mine
           ? 'Your submitted issues will appear here.'
           : 'Start a conversation in Chatbot to contribute the first issue.'}

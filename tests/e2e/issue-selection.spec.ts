@@ -54,9 +54,11 @@ test('selects a continuous section, restores the full chat and keeps issue-form 
     .getByLabel('Description', { exact: false })
     .fill('A focused issue about the selected exchanges.');
   await page
-    .getByLabel('Proposed change', { exact: false })
+    .getByLabel('What would you prefer?', { exact: false })
     .fill('Explain useful reasoning and how advice can be verified.');
-  await page.getByRole('radio', { name: 'Good / wanted behavior' }).check();
+  await page
+    .getByRole('radio', { name: 'Wanted behavior', exact: true })
+    .check();
   await evidence
     .getByRole('button', { name: 'Back to chat', exact: true })
     .click();
@@ -91,7 +93,7 @@ test('selects a continuous section, restores the full chat and keeps issue-form 
     0,
   );
   await expect(
-    page.getByRole('radio', { name: 'Good / wanted behavior' }),
+    page.getByRole('radio', { name: 'Wanted behavior', exact: true }),
   ).toBeChecked();
   await evidence
     .getByRole('button', { name: 'Back to chat', exact: true })
@@ -220,6 +222,6 @@ test('issue URLs and labels are canonical while older links and API clients stil
   ).toBeVisible();
   await expect(page.getByLabel('Search issues')).toBeVisible();
   await expect(
-    page.getByRole('link', { name: 'Open issue', exact: true }).first(),
+    page.getByRole('link', { name: 'View issue', exact: true }).first(),
   ).toBeVisible();
 });

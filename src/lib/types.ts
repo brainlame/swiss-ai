@@ -1,4 +1,10 @@
-export type Constitution = { number: number; text: string; is_sample: boolean };
+export type Constitution = {
+  number: number;
+  text: string;
+  is_sample: boolean;
+  title?: string | null;
+  preview?: string | null;
+};
 export type Screenshot = {
   storage_path: string;
   display_order: number;
@@ -30,9 +36,9 @@ export const date = (value: string) =>
 
 export const behaviorLabel = (value: 'good' | 'bad' | null) =>
   value === 'good'
-    ? 'Good / wanted behavior'
+    ? 'Wanted behavior'
     : value === 'bad'
-      ? 'Bad / unwanted behavior'
+      ? 'Unwanted behavior'
       : 'Unclassified';
 
 // Browse responses omit full evidence; include a proposal for useful case discussion.
