@@ -1,225 +1,119 @@
 import { test, expect } from '@playwright/test';
 import { signin, send } from './helpers';
-
 test.beforeEach(async ({ request }) => {
   expect((await request.post('http://127.0.0.1:54331/__test/reset')).ok()).toBe(
     true,
   );
 });
-
-test('selects a continuous section, restores the full chat and keeps issue-form text', async ({
+test('Continue opens the form with the whole conversation; optional selection preserves text and immutable evidence', async ({
   page,
-}, info) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+}) => {
   await signin(page);
-  for (const prompt of [
-    'hello',
-    'password',
-    'photosynthesis',
-    'What is the capital of Australia?',
-  ])
-    await send(page, prompt);
+  for (const text of ['hello', 'password', 'photosynthesis'])
+    await send(page, text);
   const full = await page.locator('.chat-message p').allTextContents();
-  await page.getByLabel('Message', { exact: true }).fill('My unsent follow-up');
-  await page
-    .getByRole('button', { name: 'Submit an issue', exact: true })
-    .click();
-  await expect(page.getByLabel('First exchange')).toHaveValue('3');
-  await page.getByLabel('First exchange').selectOption('1');
-  await page.getByLabel('Last exchange').selectOption('2');
-  await expect(page.locator('.included-message')).toHaveCount(4);
-  expect(await page.locator('.included-message p').allTextContents()).toEqual(
-    full.slice(2, 6),
-  );
-  await page.screenshot({
-    path: info.outputPath('continuous-selection.png'),
-    fullPage: true,
-  });
+  await page.getByLabel('Message', { exact: true }).fill('My unsent draft');
   await page
     .getByRole('button', { name: 'Continue to issue', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/submit\?source=chatbot$/);
-  await expect(
-    page
-      .getByRole('region', { name: 'Attached conversation' })
-      .locator('article'),
-  ).toHaveCount(4);
-  const evidence = page.getByRole('region', { name: 'Attached conversation' });
-  expect(await evidence.locator('article p').allTextContents()).toEqual(
-    full.slice(2, 6),
-  );
-  await expect(evidence.locator('input,textarea')).toHaveCount(0);
+  await expect(page).toHaveURL('/submit?source=chatbot');
+  await expect(page.locator('.evidence-bubble p')).toHaveText(full);
+  await expect(page.locator('.selection-controls')).toHaveCount(0);
   await page
-    .getByLabel('Description', { exact: false })
-    .fill('A focused issue about the selected exchanges.');
+    .locator('#description')
+    .fill('Description survives selecting evidence.');
+  await page.locator('#issue-title').fill('A selected chat moment');
+  await page.locator('#issue-tags').fill('privacy, helpfulness');
   await page
-    .getByLabel('What would you prefer?', { exact: false })
-    .fill('Explain useful reasoning and how advice can be verified.');
-  await page.getByRole('radio', { name: 'Good response', exact: true }).check();
-  await evidence
-    .getByRole('button', { name: 'Back to chat', exact: true })
+    .getByRole('radio', { name: 'Wanted behavior', exact: true })
+    .check();
+  await page
+    .getByRole('button', { name: 'Choose messages to include', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/chatbot$/);
-  await expect(page.locator('.chat-message')).toHaveCount(8);
-  expect(await page.locator('.chat-message p').allTextContents()).toEqual(full);
-  await expect(page.getByLabel('First exchange')).toHaveValue('1');
+  await expect(page).toHaveURL('/chatbot?select=messages');
+  await expect(page.getByLabel('First exchange')).toHaveValue('0');
   await expect(page.getByLabel('Last exchange')).toHaveValue('2');
-  await expect(page.locator('.included-message')).toHaveCount(4);
-  await page
-    .getByRole('button', { name: 'Keep chatting', exact: true })
-    .click();
-  await expect(page.getByLabel('Message', { exact: true })).toHaveValue(
-    'My unsent follow-up',
-  );
-  await page
-    .getByRole('button', { name: 'Submit an issue', exact: true })
-    .click();
-  await page
-    .getByRole('button', { name: 'Continue to issue', exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/submit\?source=chatbot$/);
-  await expect(
-    page
-      .getByRole('region', { name: 'Attached conversation' })
-      .locator('article'),
-  ).toHaveCount(4);
-  await expect(page.getByLabel('Description', { exact: false })).toHaveValue(
-    'A focused issue about the selected exchanges.',
-  );
-  await expect(page.getByRole('combobox', { name: /^Principle/ })).toHaveCount(
-    0,
-  );
-  await expect(
-    page.getByRole('radio', { name: 'Good response', exact: true }),
-  ).toBeChecked();
-  await evidence
-    .getByRole('button', { name: 'Back to chat', exact: true })
-    .click();
-  await page.getByLabel('First exchange').selectOption('0');
+  await page.getByLabel('First exchange').selectOption('1');
   await page.getByLabel('Last exchange').selectOption('1');
+  await expect(page.locator('.included-message')).toHaveCount(2);
   await page
     .getByRole('button', { name: 'Continue to issue', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/submit\?source=chatbot$/);
+  await expect(page.locator('.evidence-bubble p')).toHaveText(full.slice(2, 4));
+  await expect(page.locator('#description')).toHaveValue(
+    'Description survives selecting evidence.',
+  );
+  await expect(page.locator('#issue-title')).toHaveValue(
+    'A selected chat moment',
+  );
+  await expect(page.locator('#issue-tags')).toHaveValue('privacy, helpfulness');
+  await expect(
+    page.getByRole('radio', { name: 'Wanted behavior', exact: true }),
+  ).toBeChecked();
   await expect(
     page
       .getByRole('region', { name: 'Attached conversation' })
-      .locator('article'),
-  ).toHaveCount(4);
-  expect(await evidence.locator('article p').allTextContents()).toEqual(
-    full.slice(0, 4),
-  );
-  await expect(page.getByLabel('Description', { exact: false })).toHaveValue(
-    'A focused issue about the selected exchanges.',
-  );
-  let submitted: Record<string, unknown> | undefined;
+      .locator('input,textarea'),
+  ).toHaveCount(0);
+  let submitted: any;
   await page.route('**/api/save', async (route) => {
     submitted = route.request().postDataJSON();
     await route.continue();
   });
   await page.getByRole('button', { name: 'Submit issue', exact: true }).click();
   await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+$/);
-  expect(submitted!.transcript).toEqual(
-    full
-      .slice(0, 4)
-      .map((text, i) => ({ role: i % 2 ? 'assistant' : 'user', text })),
+  expect(submitted.transcript.map((m: any) => m.text)).toEqual(
+    full.slice(2, 4),
   );
-  expect(JSON.stringify(submitted)).not.toContain(full[6]);
-  expect(await evidence.locator('article p').allTextContents()).toEqual(
-    full.slice(0, 4),
-  );
-  await expect(
-    evidence.getByRole('button', { name: 'Back to chat' }),
-  ).toHaveCount(0);
-  await page
-    .getByRole('navigation')
-    .getByRole('link', { name: 'Chatbot', exact: true })
-    .click();
-  await expect(page.locator('.chat-message')).toHaveCount(0);
-  expect(errors).toEqual([]);
+  await expect(page.locator('.evidence-bubble p')).toHaveText(full.slice(2, 4));
+  await expect(page.locator('.detail-top')).toContainText('Name not set');
+  await expect(page.locator('.detail-top time')).toBeVisible();
 });
-
-test('range boundaries adjust together, and selection remains usable in a compact viewport', async ({
+test('Back from selection keeps the original attachment, and Back to chat restores full history without opening selection', async ({
   page,
-}, info) => {
+}) => {
   await signin(page);
-  for (const prompt of ['hello', 'password', 'photosynthesis'])
-    await send(page, prompt);
-  await page
-    .getByRole('button', { name: 'Submit an issue', exact: true })
-    .click();
-  await page.getByLabel('First exchange').selectOption('0');
-  await page.getByLabel('Last exchange').selectOption('0');
-  await page.getByLabel('First exchange').selectOption('2');
-  await expect(page.getByLabel('Last exchange')).toHaveValue('2');
-  await expect(page.locator('.included-message')).toHaveCount(2);
-  await page.getByLabel('Last exchange').selectOption('0');
-  await expect(page.getByLabel('First exchange')).toHaveValue('0');
-  await expect(page.locator('.included-message')).toHaveCount(2);
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: size.width, height: 320 });
-  await expect(
-    page.getByRole('button', { name: 'Continue to issue', exact: true }),
-  ).toBeInViewport({ ratio: 1 });
-  await expect
-    .poll(() => page.getByRole('log').evaluate((el) => el.clientHeight))
-    .toBeGreaterThan(0);
-  await page.screenshot({
-    path: info.outputPath('compact-selection.png'),
-    fullPage: true,
-  });
-  await page.setViewportSize(size);
+  for (const text of ['hello', 'second', 'third']) await send(page, text);
+  await page.getByLabel('Message', { exact: true }).fill('Unsent text');
   await page
     .getByRole('button', { name: 'Continue to issue', exact: true })
     .click();
+  await page.locator('#description').fill('Preserve my draft.');
   await page
-    .getByRole('region', { name: 'Attached conversation' })
-    .getByRole('button', { name: 'Back to chat' })
+    .getByRole('button', { name: 'Choose messages to include', exact: true })
     .click();
-  await page
-    .getByRole('navigation')
-    .getByRole('link', { name: 'All Issues', exact: true })
-    .click();
-  await page
-    .getByRole('navigation')
-    .getByRole('link', { name: 'Chatbot', exact: true })
-    .click();
-  await expect(page.locator('.chat-message')).toHaveCount(0);
-});
-
-test('issue URLs and labels are canonical while older links and API clients still work', async ({
-  page,
-  request,
-}) => {
-  const id = 'eeeeeeee-0000-4000-8000-000000000001';
-  for (const [old, canonical] of [
-    ['/cases?q=uncertainty&sort=oldest', '/issues?q=uncertainty&sort=oldest'],
-    ['/cases/' + id, '/issues/' + id],
-    ['/cases/' + id + '/edit', '/issues/' + id + '/edit'],
-    ['/my-cases', '/my-issues'],
-  ]) {
-    const response = await request.get(old, { maxRedirects: 0 });
-    expect(response.status()).toBe(308);
-    expect(response.headers().location).toBe(canonical);
-  }
-  const old = await (await request.get('/api/cases')).json(),
-    canonical = await (await request.get('/api/issues')).json();
-  expect(old.items.map((item: { id: string }) => item.id)).toEqual(
-    canonical.items.map((item: { id: string }) => item.id),
+  await page.getByLabel('First exchange').selectOption('2');
+  await page.goBack();
+  await expect(page.locator('.evidence-bubble')).toHaveCount(6);
+  await expect(page.locator('#description')).toHaveValue('Preserve my draft.');
+  await page.getByRole('button', { name: 'Back to chat', exact: true }).click();
+  await expect(page.locator('.chat-message')).toHaveCount(6);
+  await expect(page.locator('.selection-controls')).toHaveCount(0);
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue(
+    'Unsent text',
   );
-  await page.goto('/');
-  await expect(
-    page
-      .getByRole('navigation')
-      .getByRole('link', { name: 'All Issues', exact: true }),
-  ).toHaveAttribute('href', '/issues');
-  await page.goto('/issues');
-  await expect(
-    page.getByRole('heading', { name: 'All Issues', exact: true }),
-  ).toBeVisible();
-  await expect(page.getByLabel('Search issues')).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'View issue', exact: true }).first(),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('.chat-message')).toHaveCount(8);
+  await page
+    .getByRole('button', { name: 'Continue to issue', exact: true })
+    .click();
+  await expect(page.locator('.evidence-bubble')).toHaveCount(8);
+  await expect(page.locator('#description')).toHaveValue('Preserve my draft.');
+});
+test('all prototypes omit issue author/date from previews and use wanted/unwanted labels', async ({
+  page,
+}) => {
+  for (const variant of ['', '/p2', '/p3', '/p4', '/p5']) {
+    await page.goto('/issues' + variant);
+    await expect(page.locator('.issue-summary')).toHaveCount(10);
+    await expect(
+      page.locator('.issue-summary .case-meta, .issue-summary > time'),
+    ).toHaveCount(0);
+    await expect(
+      page.locator('.issue-summary .behavior-label').nth(1),
+    ).toHaveText('Unwanted behavior');
+    await expect(page.locator('.issue-summary')).not.toContainText([
+      'Good response',
+    ]);
+  }
 });

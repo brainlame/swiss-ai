@@ -235,10 +235,6 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await send(page, 'What is the capital of Australia?');
   const originals = await page.locator('.chat-message p').allTextContents();
   await page
-    .getByRole('button', { name: 'Submit an issue', exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Select all', exact: true }).click();
-  await page
     .getByRole('button', { name: 'Continue to issue', exact: true })
     .click();
   await expect(page).toHaveURL(/\/submit\?source=chatbot$/);
@@ -250,14 +246,15 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await expect(evidence.locator('textarea,input,img,script')).toHaveCount(0);
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await expect(
-    page.getByRole('radio', { name: 'Bad response', exact: true }),
+    page.getByRole('radio', { name: 'Unwanted behavior', exact: true }),
   ).toBeChecked();
   const description = 'Full conversation browser fixture';
-  await page.getByLabel('Description', { exact: false }).fill(description);
   await page
-    .getByLabel('What would you prefer?', { exact: false })
-    .fill('Explain how an answer can be verified.');
-  await page.getByRole('radio', { name: 'Good response', exact: true }).check();
+    .getByLabel('What happened, and what would you prefer?', { exact: false })
+    .fill(description);
+  await page
+    .getByRole('radio', { name: 'Wanted behavior', exact: true })
+    .check();
   await page.screenshot({
     path: info.outputPath('conversation-case-form.png'),
     fullPage: true,
@@ -277,15 +274,17 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   });
   await page.getByRole('button', { name: 'Submit issue', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('connection interrupted');
-  await expect(page.getByLabel('Description', { exact: false })).toHaveValue(
-    description,
-  );
+  await expect(
+    page.getByLabel('What happened, and what would you prefer?', {
+      exact: false,
+    }),
+  ).toHaveValue(description);
   await expect(evidence.locator('article')).toHaveCount(4);
   await page.getByRole('button', { name: 'Submit issue', exact: true }).click();
   await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+$/);
   const detail = page.url();
   await expect(evidence.locator('article')).toHaveCount(4);
-  await expect(page.locator('.behavior-label')).toHaveText('Good response');
+  await expect(page.locator('.behavior-label')).toHaveText('Wanted behavior');
   await page.screenshot({
     path: info.outputPath('conversation-case-detail.png'),
     fullPage: true,
@@ -314,15 +313,17 @@ test('chatbot: full snapshot is read-only, screenshot-free and persists through 
   await page.getByRole('link', { name: 'Edit issue', exact: true }).click();
   await expect(evidence.locator('article')).toHaveCount(4);
   await page
-    .getByLabel('Description', { exact: false })
+    .getByLabel('What happened, and what would you prefer?', { exact: false })
     .fill(description + ' updated');
-  await page.getByRole('radio', { name: 'Bad response', exact: true }).check();
+  await page
+    .getByRole('radio', { name: 'Unwanted behavior', exact: true })
+    .check();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page).toHaveURL(detail);
   expect(await evidence.locator('article p').allTextContents()).toEqual(
     originals,
   );
-  await expect(page.locator('.behavior-label')).toHaveText('Bad response');
+  await expect(page.locator('.behavior-label')).toHaveText('Unwanted behavior');
   await page.getByRole('button', { name: 'Delete issue', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Delete this issue?' })
@@ -340,15 +341,11 @@ test('chatbot: missing or refreshed snapshots return to Chatbot with guidance', 
 }) => {
   await signIn(page);
   await expect(
-    page.getByRole('button', { name: 'Submit an issue', exact: true }),
+    page.getByRole('button', { name: 'Continue to issue', exact: true }),
   ).toBeDisabled();
   await page.goto('/submit');
   await expect(page).toHaveURL(/\/chatbot$/);
   await send(page, 'xyzzy');
-  await page
-    .getByRole('button', { name: 'Submit an issue', exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Select all', exact: true }).click();
   await page
     .getByRole('button', { name: 'Continue to issue', exact: true })
     .click();

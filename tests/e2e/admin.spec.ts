@@ -161,7 +161,9 @@ test('admin detail deletion handles image-cleanup failure and redirects to All I
 }) => {
   await membership(request);
   await signin(page, email, '/issues/' + issueId);
-  await expect(page.locator('.upvote-count')).toContainText('1 good response');
+  await expect(page.locator('.upvote-count')).toContainText(
+    '1 wanted behavior',
+  );
   await expect(
     page.getByRole('link', { name: 'Edit issue', exact: true }),
   ).toHaveCount(0);

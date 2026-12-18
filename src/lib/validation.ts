@@ -28,6 +28,9 @@ export function validateText(
     throw new Error('Description and proposed improvement are required.');
   if (description.length > 10000 || improvement.length > 10000)
     throw new Error('Keep each text field to 10,000 characters or fewer.');
+  validateConstitution(constitution);
+}
+export function validateConstitution(constitution: number | null) {
   if (
     constitution !== null &&
     (!Number.isInteger(constitution) || constitution < 1 || constitution > 11)
@@ -176,5 +179,5 @@ export function validateBehavior(
   value: unknown,
 ): asserts value is 'good' | 'bad' {
   if (value !== 'good' && value !== 'bad')
-    throw new Error('Choose Good response or Bad response.');
+    throw new Error('Choose Wanted behavior or Unwanted behavior.');
 }

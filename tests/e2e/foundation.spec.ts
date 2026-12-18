@@ -162,10 +162,10 @@ test('comments are immediately public with persistent guidance and vote-linked a
   await expect(comment).toBeVisible();
   await expect(comment.locator('.vote-neutral')).toHaveText('No vote');
   await page
-    .getByRole('button', { name: 'Good response', exact: true })
+    .getByRole('button', { name: 'Wanted behavior', exact: true })
     .click();
   await expect(
-    comment.getByRole('img', { name: 'Good response', exact: true }),
+    comment.getByRole('img', { name: 'Wanted behavior', exact: true }),
   ).toBeVisible();
   await page
     .locator('.detail-discussion-section')
@@ -181,7 +181,7 @@ test('My Issues return navigation discards cached content after external moderat
   await page
     .locator('.issue-summary')
     .first()
-    .getByRole('link', { name: 'View issue', exact: true })
+    .getByRole('link', { name: 'View more details', exact: true })
     .click();
   await expect(page).toHaveURL(new RegExp('/issues/' + id + '\\?returnTo='));
   expect(

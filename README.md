@@ -238,7 +238,7 @@ Apply the new migration, configure hosted Auth, and deploy the matching app toge
 
 Apply `supabase/migrations/20261110160000_issue_sorting.sql` to the target Supabase project before deploying this update. It adds a restricted, bounded `browse_ranked_issues` RPC and ranking invalidation triggers. No tables, Prisma models, or environment variables change.
 
-Issue lists show the preferred behavior once, without vote/comment counts, sample badges, or article numbers. Open **View issue** for evidence, voting and the shared chronological comment thread. Comments are visible immediately, including for signed-out visitors. Vote breakdowns remain hidden until the viewer votes, except for current admins. Individual voter lists remain private. Undoing a vote hides the breakdown again. Comment thumbs show each author’s current Good response / Bad response ballot; authors without a ballot show No vote. Comment alignment is not independently editable.
+Issue lists show the preferred behavior once, without vote/comment counts, sample badges, or article numbers. Open **View issue** for evidence, voting and the shared chronological comment thread. Comments are visible immediately, including for signed-out visitors. Vote breakdowns remain hidden until the viewer votes, except for current admins. Individual voter lists remain private. Undoing a vote hides the breakdown again. Comment thumbs show each author’s current Wanted behavior / Unwanted behavior ballot; authors without a ballot show No vote. Comment alignment is not independently editable.
 
 Sort selection is saved in the URL alongside search and topic filters. Applying changed filters starts at page one. Refreshing uses a new ranking timestamp, allowing trending order to change as issues age. Issue synthesis remains explicitly triggered and is independent of sorting.
 
@@ -311,9 +311,9 @@ Set Node hosting `BODY_SIZE_LIMIT=3M` (or another limit above a 2 MB image plus 
 
 Apply `supabase/migrations/20261202160000_unified_discussion.sql` before deploying the matching app. It changes functions only, so no Prisma model changes or new environment variables are required. Existing comments, replies, votes and stored legacy stances are preserved. Public author responses now contain **initials** instead of full names; Account and Settings still show the signed-in user's full name. The existing missing-name/deleted-account labels remain meaningful fallbacks.
 
-**Good response / Bad response** vote controls sit above the results bar and form the top edge of one shared comment panel on detail pages. Compact cards link to the full discussion. They cast votes; they no longer switch between separate comment lists. The shared preview shows two roots; Show all comments and Load more comments page across every former stance with stable timestamp/ID ordering. Replies to historical wanted/unwanted roots automatically retain their parent's stored stance to satisfy the existing foreign key, while appearing in the same combined interface. No historical rows are rewritten or deleted.
+**Wanted behavior / Unwanted behavior** vote controls sit above the results bar and form the top edge of one shared comment panel on detail pages. Compact cards link to the full discussion. They cast votes; they no longer switch between separate comment lists. The shared preview shows two roots; Show all comments and Load more comments page across every former stance with stable timestamp/ID ordering. Replies to historical wanted/unwanted roots automatically retain their parent's stored stance to satisfy the existing foreign key, while appearing in the same combined interface. No historical rows are rewritten or deleted.
 
-Each comment and reply includes its author's **current Good response / Bad response** vote as a green/red thumb, plus a keyboard-accessible information button explaining the vote. A withdrawn/missing vote is labeled No vote. Alignment is visible to everyone who can read the thread, even before they vote; aggregate vote breakdowns still require a ballot for non-admins. No voter list, account UUID or email is exposed. Changes immediately update all of the author's displayed comments and replies in their current thread, and subsequent discussion reads return the current ballot for every author. Expanded threads and pagination remain open when voting. Historical comment labels remain stored but are not returned or displayed, and the website API rejects attempts to set a label.
+Each comment and reply includes its author's **current Wanted behavior / Unwanted behavior** vote as a green/red thumb, plus a keyboard-accessible information button explaining the vote. A withdrawn/missing vote is labeled No vote. Alignment is visible to everyone who can read the thread, even before they vote; aggregate vote breakdowns still require a ballot for non-admins. No voter list, account UUID or email is exposed. Changes immediately update all of the author's displayed comments and replies in their current thread, and subsequent discussion reads return the current ballot for every author. Expanded threads and pagination remain open when voting. Historical comment labels remain stored but are not returned or displayed, and the website API rejects attempts to set a label.
 
 Apply `supabase/migrations/20261215010000_current_comment_vote.sql` before deploying these comment changes (`supabase db push`, or run the file in the Supabase SQL editor). It replaces only the private comment serializer; no participant records are rewritten, and there are no new environment variables. SQL functions and masking rules are authoritative; Prisma retains the legacy label column with a compatibility note.
 
@@ -366,6 +366,31 @@ The topic disclosure remembers only its open/closed UI preference in this browse
 
 ### All Issues prototypes
 
-Use the **All Issues prototype** selector to compare `/issues` (minimal), `/issues/p2` (full participation), `/issues/p3` (vote, then explain), `/issues/p4` (private interests), and `/issues/p5` (description headings). All use the same issues, votes and comments, and the same canonical detail pages. No prototype-origin analytics or recommendations are recorded.
+The selector and URLs use this order:
 
-Apply `supabase/migrations/20261215020000_issue_prototypes.sql` after the existing migrations before deploying. No new environment variables are needed. This adds owner-bound private preferences and bounded prototype participation RPCs; the Prisma model describes the new table/index. Prototype 2 intentionally exposes public aggregate counts before voting, while canonical detail responses retain their existing masking. Minimal overviews do not fetch comment previews. See [implementation, navigation and permission notes](docs/review/issue-prototypes.md).
+1. `/issues` — tags and attached conversation.
+2. `/issues/p2` — title and attached conversation.
+3. `/issues/p3` — vote then comment, retaining personal comments.
+4. `/issues/p4` — attached conversation.
+5. `/issues/p5` — minimalist.
+6. `/issues/p6` — full participation with public aggregate counts and shared comments.
+7. `/issues/p7` — description heading.
+8. `/issues/p8` — Interested / Not interested preferences.
+
+The reorder requires no migration. Existing prototype migrations remain prerequisites for their features. All variants share issues, votes, canonical detail pages and normal account permissions. [Implementation and return-navigation notes](docs/review/issue-prototypes.md).
+
+### Conversation attachment workflow
+
+**Continue to issue** in Chatbot opens the form immediately with the whole conversation attached. **Choose messages to include**, inside the read-only attachment, opens the existing continuous exchange picker. Continue to issue then returns the chosen section to the form, preserving the combined explanation, title, tags and classification. **Back to chat** restores full history and the unsent chat draft for continued conversation. Back from the picker without confirming retains the previous attachment. Chat context stays in memory only and is discarded when leaving this flow or after a successful submission. Historical issue evidence remains immutable. Classification/vote labels throughout the interface use **Wanted behavior / Unwanted behavior**; stored `good`/`bad` enum values are unchanged.
+
+### Personal comments and conversation prototypes
+
+P3 (`/issues/p3`) now retains the participant’s own comments on the card, including after reload. P4 (`/issues/p4`) adds only the most recent attached user/assistant exchange, using the same bubbles as detail. P2 (`/issues/p2`) adds a hardcoded issue-specific title; P1 (`/issues`) adds 1–3 hardcoded tags. Sample editorial strings live in `src/lib/prototype-editorial.ts`; new/unmapped issues use neutral fallbacks. No form fields or AI calls are added. All use the same underlying contributions, and detail/P6 threads still show the shared discussion.
+
+Apply `supabase/migrations/20261215030000_personal_comments_and_previews.sql` after the previous migrations before deploying. No Prisma table changes or new environment settings are required. See [personal comment, evidence and editorial-data notes](docs/review/personal-comments-and-conversations.md).
+
+### Optional issue details
+
+The form combines description and preferred behavior into **What happened, and what would you prefer?**, an optional explanation. **Title** and comma-separated **Tags** are also optional; new submissions can leave all three empty. Behavior classification and attached conversation remain required. **Choose messages to include** now sits inside the attached conversation panel with its message count, and selecting retains all form values.
+
+Apply `supabase/migrations/20261217010000_optional_issue_details.sql` before deploying. It adds the optional fields and owner-bound writer, keeps legacy data/client compatibility, and adds database search support for title/tags/explanation. No new environment variables. [Field limits, historical editing, permissions and topic-grouping behavior](docs/review/optional-issue-details.md).

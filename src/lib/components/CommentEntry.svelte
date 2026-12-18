@@ -5,6 +5,7 @@
   import type { Comment } from '#lib/discussion.js';
   import { relativeTime } from '#lib/discussion.js';
   let {
+    allowReply = true,
     comment,
     now,
     signedIn,
@@ -14,6 +15,7 @@
     isAdmin = false,
     onmoderated = async () => {},
   }: {
+    allowReply?: boolean;
     comment: Comment;
     now: number;
     signedIn: boolean;
@@ -54,12 +56,13 @@
         excerpt={comment.body}
         onSaved={onmoderated}
       />{/if}
-    <button
-      type="button"
-      class="comment-action"
-      onclick={onreply}
-      disabled={disabled || comment.is_hidden}>Reply</button
-    >
+    {#if allowReply}
+      <button
+        type="button"
+        class="comment-action"
+        onclick={onreply}
+        disabled={disabled || comment.is_hidden}>Reply</button
+      >{/if}
     {#if signedIn && comment.can_delete && !comment.is_deleted}<button
         type="button"
         class="comment-action muted"

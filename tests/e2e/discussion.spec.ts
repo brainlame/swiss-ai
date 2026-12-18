@@ -30,12 +30,12 @@ test('compact cards open public chronological discussions with bounded reply pag
   page,
   request,
 }, info) => {
-  await page.goto('/issues');
+  await page.goto('/issues/p5');
   await expect(page.locator('.case-discussion')).toHaveCount(0);
   await page
     .locator('.issue-summary')
     .first()
-    .getByRole('link', { name: 'View issue' })
+    .getByRole('link', { name: 'View more details' })
     .click();
   await expect(page).toHaveURL(new RegExp('/issues/' + id + '\\?returnTo='));
   await expect(page.locator('.comment-thread')).toHaveCount(2);
@@ -67,8 +67,8 @@ test('votes persist while comments remain visible before and after withdrawing a
   page,
 }) => {
   await signin(page, 'citizen@fixtures.invalid', '/issues/' + id);
-  const up = page.getByRole('button', { name: 'Good response', exact: true }),
-    down = page.getByRole('button', { name: 'Bad response', exact: true });
+  const up = page.getByRole('button', { name: 'Wanted behavior', exact: true }),
+    down = page.getByRole('button', { name: 'Unwanted behavior', exact: true });
   await expect(up).toHaveAttribute('aria-pressed', 'true');
   await up.click();
   await expect(page.locator('.vote-bar')).toHaveCount(0);
@@ -119,7 +119,7 @@ test('comment retry preserves text and idempotency and safe content; replies sur
     .filter({ has: page.getByText(text, { exact: true }) });
   await expect(root).toBeVisible();
   await expect(
-    root.getByRole('img', { name: 'Good response', exact: true }),
+    root.getByRole('img', { name: 'Wanted behavior', exact: true }),
   ).toHaveCount(1);
   await expect(root.locator('.comment-body img')).toHaveCount(0);
   await root.getByRole('button', { name: 'Reply', exact: true }).click();
@@ -204,26 +204,30 @@ test('every own comment and reply follows the current vote without closing expan
     .locator('.discussion-comment')
     .filter({ hasText: 'My reply follows my ballot.' });
   await expect(
-    reply.getByRole('img', { name: 'Good response', exact: true }),
+    reply.getByRole('img', { name: 'Wanted behavior', exact: true }),
   ).toBeVisible();
   const ownRoot = root.locator('.discussion-comment').first();
-  await page.getByRole('button', { name: 'Bad response', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Unwanted behavior', exact: true })
+    .click();
   await expect(
-    ownRoot.getByRole('img', { name: 'Bad response', exact: true }),
+    ownRoot.getByRole('img', { name: 'Unwanted behavior', exact: true }),
   ).toBeVisible();
   await expect(
-    reply.getByRole('img', { name: 'Bad response', exact: true }),
+    reply.getByRole('img', { name: 'Unwanted behavior', exact: true }),
   ).toBeVisible();
   await expect(page.locator('.comment-thread')).toHaveCount(14);
   await reply.getByRole('button', { name: "About this user's vote" }).click();
   await expect(reply.getByRole('status')).toHaveText(
-    'This user voted bad response.',
+    'This user voted unwanted behavior.',
   );
   await reply
     .getByRole('button', { name: "About this user's vote" })
     .press('Escape');
   await expect(reply.getByRole('status')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Bad response', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Unwanted behavior', exact: true })
+    .click();
   await expect(reply.locator('.vote-neutral')).toHaveText('No vote');
   await expect(ownRoot.locator('.vote-neutral')).toHaveText('No vote');
   await expect(page.locator('.vote-bar')).toHaveCount(0);
@@ -232,7 +236,7 @@ test('every own comment and reply follows the current vote without closing expan
 test('issue previews show preferred behavior once and a centered View issue action', async ({
   page,
 }) => {
-  await page.goto('/issues');
+  await page.goto('/issues/p5');
   const card = page.locator('.issue-summary').first();
   await expect(card.locator('h2')).toHaveText(
     'Add a commitment to explain uncertainty and verification.',
@@ -245,7 +249,7 @@ test('issue previews show preferred behavior once and a centered View issue acti
     card.locator('.vote-summary, .upvote-count, .downvote-count'),
   ).toHaveCount(0);
   const button = await card
-    .getByRole('link', { name: 'View issue', exact: true })
+    .getByRole('link', { name: 'View more details', exact: true })
     .boundingBox();
   const box = await card.boundingBox();
   expect(
@@ -272,12 +276,15 @@ test('a saved ballot updates comment thumbs even when the totals refresh fails',
       });
     await route.continue();
   });
-  const down = page.getByRole('button', { name: 'Bad response', exact: true });
+  const down = page.getByRole('button', {
+    name: 'Unwanted behavior',
+    exact: true,
+  });
   await down.click();
   await expect(page.getByRole('alert')).toContainText('Your vote was saved');
   await expect(down).toHaveAttribute('aria-pressed', 'true');
   await expect(
-    root.getByRole('img', { name: 'Bad response', exact: true }),
+    root.getByRole('img', { name: 'Unwanted behavior', exact: true }),
   ).toBeVisible();
   await expect(draft).toHaveValue('Keep my unfinished explanation.');
   await down.click();

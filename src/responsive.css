@@ -809,3 +809,107 @@ main:has(.chatbot-page) {
 .prototype-selector + .issues-heading {
   padding-top: 8px;
 }
+
+.prototype-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 16px;
+  list-style: none;
+}
+.issue-summary .chat-evidence {
+  margin: 0;
+  padding: 12px;
+  min-width: 0;
+}
+.issue-summary .evidence-bubbles {
+  max-height: 24rem;
+}
+.issue-summary .prototype-title {
+  margin-bottom: 0;
+}
+
+/* One inset per evidence/comment box; phone geometry is the default. */
+.chat-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.chat-evidence .evidence-heading {
+  margin: 0;
+  min-width: 0;
+}
+.chat-evidence .evidence-heading h2 {
+  margin: 0;
+}
+.chat-evidence .evidence-bubbles {
+  min-width: 0;
+  padding: 0;
+  gap: 12px;
+}
+.discussion-panel .unified-comments {
+  padding: 0;
+}
+.discussion-panel .vote-choices {
+  margin: 0;
+}
+.issue-summary > .case-discussion {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+}
+.issue-summary .reason-thread {
+  padding: 12px;
+}
+.comment-composer {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.comment-composer textarea,
+.comment-signin textarea,
+.reply-composer textarea {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+}
+.comment-composer-footer {
+  margin: 0;
+}
+@media (min-width: 768px) {
+  .issue-summary .chat-evidence,
+  .issue-summary .reason-thread {
+    padding: 16px;
+  }
+}
+
+.issue-summary .prototype-tags {
+  margin: 0;
+}
+
+.evidence-selection-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.evidence-selection-control .text-button {
+  text-align: left;
+}
+.case-form [aria-label='Issue details'] {
+  display: grid;
+  gap: 24px;
+}
+.prototype-tags .pill {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.detail-main h1 {
+  overflow-wrap: anywhere;
+}

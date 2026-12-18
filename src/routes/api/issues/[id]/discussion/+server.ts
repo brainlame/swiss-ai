@@ -1,3 +1,4 @@
+import { layoutFor, type IssuePrototype } from '#lib/issue-prototypes.js';
 import { writeFailure } from '#lib/server/write-errors.js';
 import { avatarUrls } from '#lib/server/profiles.js';
 import { error, json } from '@sveltejs/kit';
@@ -13,11 +14,13 @@ const checkedId = (id: string) => {
 };
 export const GET = async ({ params, url, locals }) => {
   checkedId(params.id);
-  const prototype = url.searchParams.get('prototype');
-  if (prototype === '2' || prototype === '3') {
+  const publicPrototype = url.searchParams.get('prototype');
+  const prototype =
+    publicPrototype && /^[1-8]$/.test(publicPrototype)
+      ? String(layoutFor(Number(publicPrototype) as IssuePrototype))
+      : null;
+  if (['2', '3', '6', '7', '8'].includes(prototype ?? '')) {
     if (url.searchParams.get('view') === 'comments') {
-      if (prototype !== '2')
-        error(400, 'Threads are not shown in this prototype.');
       const parent = url.searchParams.get('parent'),
         time = url.searchParams.get('time'),
         cursor = url.searchParams.get('cursor');
@@ -28,6 +31,21 @@ export const GET = async ({ params, url, locals }) => {
         (time && Number.isNaN(Date.parse(time)))
       )
         error(400, 'Invalid comment page.');
+      if (prototype !== '2') {
+        if (parent)
+          error(400, 'Replies are not shown in personal comment previews.');
+        const result = await locals.supabase.rpc('prototype_my_comments', {
+          p_case: params.id,
+          p_time: time,
+          p_id: cursor,
+        });
+        if (result.error)
+          error(
+            result.error.code === 'P0002' ? 404 : 503,
+            'Your comments could not load. Retry.',
+          );
+        return json(await avatarUrls(locals.supabase, result.data));
+      }
       const result = await locals.supabase.rpc('prototype_comments', {
         p_case: params.id,
         p_parent: parent,
@@ -142,7 +160,7 @@ export const POST = async ({ params, url, locals, request }) => {
     if (body.label !== undefined && body.label !== null)
       error(
         400,
-        'Comment alignment follows your vote. Choose Good response or Bad response above.',
+        'Comment alignment follows your vote. Choose Wanted behavior or Unwanted behavior above.',
       );
     rpc = 'post_labeled_comment';
     args = {

@@ -1,6 +1,8 @@
+import { validateIssueDetails } from '#lib/issue-details.js';
 import { json, error } from '@sveltejs/kit';
 import {
   validateText,
+  validateConstitution,
   validateTranscript,
   validateBehavior,
   UUID,
@@ -48,18 +50,31 @@ export const POST = async ({ locals, request, url }) => {
   if (!body || typeof body !== 'object') error(400, 'Invalid issue data.');
   const { id, description, improvement, constitution, version, behavior } =
     body;
+  const modern =
+    !('description' in body || 'improvement' in body) ||
+    'explanation' in body ||
+    'title' in body ||
+    'tags' in body;
+  let details;
   const transcript: unknown = body.transcript ?? null;
   if (
     typeof id !== 'string' ||
     !UUID.test(id) ||
-    typeof description !== 'string' ||
-    typeof improvement !== 'string' ||
+    (!modern &&
+      (typeof description !== 'string' || typeof improvement !== 'string')) ||
     !Number.isInteger(version) ||
     version < 1
   )
     error(400, 'Invalid issue data.');
   try {
-    validateText(description, improvement, constitution ?? null);
+    if (modern) {
+      details = validateIssueDetails(
+        body.explanation ?? '',
+        body.title ?? '',
+        body.tags ?? [],
+      );
+      validateConstitution(constitution ?? null);
+    } else validateText(description, improvement, constitution ?? null);
     validateBehavior(behavior);
     if (transcript !== null) validateTranscript(transcript);
   } catch (e) {
@@ -73,15 +88,30 @@ export const POST = async ({ locals, request, url }) => {
           'An attached reply does not match the simulated chatbot. Return to Chatbot and capture the conversation again.',
         );
   }
-  const { error: e } = await locals.supabase.rpc('save_case', {
-    p_id: id,
-    p_version: version,
-    p_constitution: constitution ?? null,
-    p_description: description,
-    p_improvement: improvement,
-    p_transcript: transcript,
-    p_behavior: behavior,
-  });
+  const { error: e } = await locals.supabase.rpc(
+    modern ? 'save_issue' : 'save_case',
+    {
+      p_id: id,
+      p_version: version,
+      p_constitution: constitution ?? null,
+      ...(modern
+        ? {
+            p_explanation: details!.explanation,
+            p_title: details!.title,
+            p_tags: details!.tags,
+          }
+        : { p_description: description, p_improvement: improvement }),
+      p_transcript: transcript,
+      p_behavior: behavior,
+    },
+  );
+  if (e && ['PGRST202', 'PGRST204', '42883', '42703'].includes(e.code))
+    error(
+      503,
+      'Optional issue fields are not set up yet. Apply the latest issue-details migration and retry. Your text is preserved.',
+    );
+  if (e?.code === '42501')
+    error(403, 'Only the owner can save changes to this issue.');
   if (e)
     error(
       400,

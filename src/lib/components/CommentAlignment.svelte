@@ -5,9 +5,9 @@
   const id = $props.id();
   const message = $derived(
     vote === 1
-      ? 'This user voted good response.'
+      ? 'This user voted wanted behavior.'
       : vote === -1
-        ? 'This user voted bad response.'
+        ? 'This user voted unwanted behavior.'
         : 'This user has no current vote.',
   );
 </script>
@@ -24,7 +24,7 @@
       fill="none"
       stroke="currentColor"
       stroke-width="1.8"
-      aria-label={vote === 1 ? 'Good response' : 'Bad response'}
+      aria-label={vote === 1 ? 'Wanted behavior' : 'Unwanted behavior'}
       role="img"
       ><path
         transform={vote === -1 ? 'rotate(180 12 12)' : undefined}

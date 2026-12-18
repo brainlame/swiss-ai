@@ -1,16 +1,18 @@
 <script lang="ts">
+  import {
+    validateIssueDetails,
+    parseIssueTags,
+    editableExplanation,
+  } from '#lib/issue-details.js';
   import { newId } from '#lib/id.js';
   import { onMount, untrack } from 'svelte';
   import { goto, beforeNavigate } from '$app/navigation';
-  import {
-    validateText,
-    validateTranscript,
-    validateBehavior,
-  } from '#lib/validation.js';
+  import { validateTranscript, validateBehavior } from '#lib/validation.js';
   import type { CaseRecord } from '#lib/types.js';
   import ChatEvidence from '#lib/components/ChatEvidence.svelte';
   import {
     takeConversation,
+    currentAttachment,
     issueDraft,
     rememberIssueDraft,
     discardIssueFlow,
@@ -20,8 +22,9 @@
   let { item }: { item?: CaseRecord } = $props();
   const initial = untrack(() => item);
   let transcript = $state<Transcript | null>(initial?.transcript ?? null);
-  let description = $state(initial?.description ?? ''),
-    improvement = $state(initial?.improvement ?? '');
+  let description = $state(initial ? editableExplanation(initial) : '');
+  let title = $state(initial?.title ?? ''),
+    tags = $state(initial?.tags?.join(', ') ?? '');
   const constitution = initial?.constitution_number ?? null;
   let behavior = $state<'good' | 'bad' | ''>(
     initial ? (initial.behavior ?? '') : 'bad',
@@ -34,7 +37,7 @@
   const evidence = $derived(item ? evidenceFor(item) : transcript);
   onMount(() => {
     if (!item) {
-      transcript = takeConversation();
+      transcript = takeConversation() ?? currentAttachment();
       if (!transcript) {
         void goto('/chatbot?evidence=missing', { replace: true });
         return;
@@ -42,7 +45,8 @@
       const saved = issueDraft();
       if (saved) {
         description = saved.description;
-        improvement = saved.improvement;
+        title = saved.title ?? '';
+        tags = saved.tags ?? '';
         behavior = saved.behavior;
       }
       id = saved?.id || newId();
@@ -50,20 +54,25 @@
     ready = true;
   });
   beforeNavigate(({ to }) => {
-    if (!item && ready && to?.url.pathname === '/chatbot')
-      rememberIssueDraft({
-        id,
-        description,
-        improvement,
-        behavior,
-      });
+    if (!item && ready) {
+      if (to?.url.pathname === '/chatbot')
+        rememberIssueDraft({
+          id,
+          description,
+          improvement: '',
+          title,
+          tags,
+          behavior,
+        });
+      else if (to?.url.pathname !== '/submit') discardIssueFlow();
+    }
   });
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (busy || !ready) return;
     message = '';
     try {
-      validateText(description, improvement, constitution);
+      validateIssueDetails(description, title, parseIssueTags(tags));
       validateBehavior(behavior);
       if (!item) validateTranscript(transcript);
     } catch (e) {
@@ -77,8 +86,9 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           id,
-          description,
-          improvement,
+          explanation: description,
+          title,
+          tags: parseIssueTags(tags),
           constitution,
           behavior,
           transcript,
@@ -122,6 +132,7 @@
         transcript={evidence}
         onback={!item ? () => goto('/chatbot') : undefined}
         backDisabled={busy}
+        onselect={!item ? () => goto('/chatbot?select=messages') : undefined}
       />
       <p class="notice">
         Your issue is public. Remove names, emails, and other identifying
@@ -164,7 +175,7 @@
             bind:group={behavior}
             required
             aria-describedby="behavior-help"
-          /> Bad response</label
+          /> Unwanted behavior</label
         >
         <label
           ><input
@@ -174,53 +185,61 @@
             bind:group={behavior}
             required
             aria-describedby="behavior-help"
-          /> Good response</label
+          /> Wanted behavior</label
         >
         {#if initial && !initial.behavior}<p class="helper">
             Choose a behavior to save this older issue.
           </p>{/if}
       </fieldset>
     </section>
-    <section class="form-section" aria-label="Issue context">
+    <section class="form-section" aria-label="Issue details">
       <div class="field-body">
-        <label id="description-label" for="description"
-          >Description <span class="required" aria-hidden="true">Required</span
+        <label for="issue-title"
+          >Title <span class="helper">Optional</span></label
+        >
+        <input
+          id="issue-title"
+          bind:value={title}
+          maxlength="120"
+          disabled={busy}
+          placeholder="A short title for this issue"
+        />
+      </div>
+      <div class="field-body">
+        <label for="description"
+          >What happened, and what would you prefer? <span class="helper"
+            >Optional</span
           ></label
         >
         <p class="helper" id="description-help">
-          Summarize what happened. Why does it matter?
+          Explain what stood out and how you would like the AI to respond
+          instead—or what it should keep doing.
         </p>
         <textarea
           id="description"
           bind:value={description}
-          required
-          maxlength="10000"
-          rows="6"
+          maxlength="25000"
+          rows="5"
           disabled={busy}
           aria-describedby="description-help"
-          placeholder="What stood out to you?"></textarea>
+          placeholder="What happened? What would you want the AI to do?"
+        ></textarea>
       </div>
-    </section>
-    <section class="form-section" aria-label="Your preference">
       <div class="field-body">
-        <label id="improvement-label" for="improvement"
-          >What would you prefer? <span class="required" aria-hidden="true"
-            >Required</span
-          ></label
+        <label for="issue-tags">Tags <span class="helper">Optional</span></label
         >
-        <p class="helper" id="improvement-help">
-          Explain what you’d want the AI to do and why. It need not fit an
-          existing Charter article.
+        <p class="helper" id="tags-help">
+          Up to 3 tags, separated by commas. For example: privacy, everyday
+          help.
         </p>
-        <textarea
-          id="improvement"
-          bind:value={improvement}
-          required
-          maxlength="10000"
-          rows="6"
+        <input
+          id="issue-tags"
+          bind:value={tags}
+          maxlength="94"
           disabled={busy}
-          aria-describedby="improvement-help"
-          placeholder="The AI should… because…"></textarea>
+          aria-describedby="tags-help"
+          placeholder="privacy, everyday help"
+        />
       </div>
     </section>
     {#if message}<p class="notice error" role="alert">{message}</p>{/if}

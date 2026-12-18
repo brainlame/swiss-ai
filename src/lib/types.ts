@@ -15,6 +15,9 @@ export type CaseRecord = {
   author?: string;
   avatar_url?: string | null;
   constitution_number: number | null;
+  title?: string;
+  tags?: string[];
+  explanation?: string | null;
   description: string;
   improvement: string;
   created_at: string;
@@ -36,9 +39,9 @@ export const date = (value: string) =>
 
 export const behaviorLabel = (value: 'good' | 'bad' | null) =>
   value === 'good'
-    ? 'Good response'
+    ? 'Wanted behavior'
     : value === 'bad'
-      ? 'Bad response'
+      ? 'Unwanted behavior'
       : 'Unclassified';
 
 // Browse responses omit full evidence; include a proposal for useful case discussion.
@@ -48,6 +51,9 @@ export type CaseSummary = Pick<
   | 'author'
   | 'avatar_url'
   | 'constitution_number'
+  | 'title'
+  | 'tags'
+  | 'explanation'
   | 'description'
   | 'improvement'
   | 'created_at'
@@ -59,5 +65,6 @@ export type CaseSummary = Pick<
   | 'screenshots'
 > & {
   discussion: import('#lib/discussion.js').Discussion | null;
+  conversation_preview?: import('#lib/chat-evidence.js').Transcript;
   upvotes?: number;
 };

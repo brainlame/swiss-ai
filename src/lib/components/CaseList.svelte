@@ -1,5 +1,9 @@
 <script lang="ts">
-  import type { IssuePrototype } from '#lib/issue-prototypes.js';
+  import {
+    layoutFor,
+    prototypeOptions,
+    type IssuePrototype,
+  } from '#lib/issue-prototypes.js';
   import IssueSummary from '#lib/components/IssueSummary.svelte';
   import SynthesizeTopics from '#lib/components/SynthesizeTopics.svelte';
   import LineIcon from '#lib/components/LineIcon.svelte';
@@ -301,21 +305,14 @@
             (query.size ? '?' + query : ''),
         );
       }}
-      ><option value="1">1 · Minimalist</option><option value="2"
-        >2 · Show everything</option
-      ><option value="3">3 · Vote then explain</option><option value="4"
-        >4 · Interested/Not interested</option
-      ><option value="5">5 · Description title</option></select
+      >{#each prototypeOptions as option}<option value={String(option.id)}
+          >{option.id} · {option.label}</option
+        >{/each}</select
     >
   </div>{/if}
 <div class="page-heading issues-heading">
   <div>
     <h1>{data.mine ? 'My Issues' : 'All Issues'}</h1>
-    <p>
-      {data.mine
-        ? 'Your contributions, in one place.'
-        : 'Real observations. Ideas for better AI.'}
-    </p>
   </div>
   <div class="issues-art"><ConversationArt /></div>
 </div>
@@ -467,7 +464,7 @@
   >
     {#each items as item (item.id)}<IssueSummary
         {item}
-        {variant}
+        variant={data.mine ? 1 : layoutFor(variant)}
         interest={interests[item.id] ?? null}
         onInterest={(value) => {
           interests = { ...interests, [item.id]: value };

@@ -131,3 +131,15 @@ describe('continuous issue selections and Back to chat', () => {
     expect(issueDraft()).toBeNull();
   });
 });
+
+it('restores an unchanged attachment when returning from the picker without publishing a selection', async () => {
+  const { currentAttachment, discardIssueFlow, returnToConversation } =
+    await import('../../src/lib/chat-evidence');
+  discardIssueFlow();
+  attachConversation(transcript);
+  takeConversation();
+  expect(currentAttachment()).toEqual(transcript);
+  expect(returnToConversation()?.range).toEqual({ start: 0, end: 0 });
+  discardIssueFlow();
+  expect(currentAttachment()).toBeNull();
+});

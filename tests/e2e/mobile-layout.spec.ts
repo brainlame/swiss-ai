@@ -62,7 +62,7 @@ test('phone-first home, compact filters and expandable topic overview', async ({
   await page
     .locator('.issue-summary')
     .first()
-    .getByRole('link', { name: 'View issue' })
+    .getByRole('link', { name: 'View more details' })
     .click();
   await page.locator('.back-link').click();
   await expect(page.locator('.overview-disclosure')).toHaveJSProperty(
@@ -78,12 +78,9 @@ test('chat, attachment form, issue detail and settings fit a narrow phone', asyn
   await fits(page);
   await page.screenshot({ path: info.outputPath('mobile-first-chat.png') });
   await page
-    .getByRole('button', { name: 'Submit an issue', exact: true })
-    .click();
-  await fits(page);
-  await page
     .getByRole('button', { name: 'Continue to issue', exact: true })
     .click();
+  await fits(page);
   await expect(page.locator('#description')).toBeVisible();
   await fits(page);
   await page.screenshot({ path: info.outputPath('mobile-first-form.png') });

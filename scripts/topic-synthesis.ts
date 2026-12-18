@@ -6,9 +6,11 @@ import type { Classifier, SnapshotIssue } from './topic-model.ts';
 const LOCK_KEY = 942171506;
 
 const snapshotFields = `c.id, c.behavior, encode(sha256(convert_to(jsonb_build_array(
-  c.description, c.improvement, c.constitution_number, p.text, c.behavior,
+  c.description, c.improvement, c.title, c.tags, c.explanation, c.constitution_number, p.text, c.behavior,
   c.transcript, c.chat_prompt, c.chat_response
 )::text, 'UTF8')), 'hex') as fingerprint`;
+const classificationDescription = `concat_ws(E'\n', nullif(c.title,''), nullif(coalesce(c.explanation,c.description),''), case when cardinality(c.tags)>0 then 'Tags: '||array_to_string(c.tags,', ') end)`;
+const classificationImprovement = `case when c.explanation is null then c.improvement else '' end`;
 const snapshotSource = `from public.cases c
   left join public.constitutions p on p.number = c.constitution_number
   where c.status = 'published'
@@ -31,7 +33,7 @@ export async function readClassificationContent(db: pg.Client) {
         principle: string;
       }
     >(
-      `select ${snapshotFields}, c.description, c.improvement,
+      `select ${snapshotFields}, ${classificationDescription} as description, ${classificationImprovement} as improvement,
      coalesce(p.text, 'No principle referenced') as principle ${snapshotSource}`,
     )
   ).rows;
@@ -48,7 +50,7 @@ export async function prepareReview(db: pg.Client) {
       chat_prompt: string | null;
       chat_response: string | null;
     }
-  >(`select ${snapshotFields}, c.description, c.improvement, coalesce(p.text, 'No principle referenced') as principle,
+  >(`select ${snapshotFields}, ${classificationDescription} as description, ${classificationImprovement} as improvement, coalesce(p.text, 'No principle referenced') as principle,
     c.transcript, c.chat_prompt, c.chat_response ${snapshotSource}`);
   return rows.map((row) => ({
     issueId: row.id,

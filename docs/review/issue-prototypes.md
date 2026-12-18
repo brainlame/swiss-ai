@@ -1,24 +1,33 @@
-# Five All Issues prototypes
+# All Issues prototypes
 
-| URL          | Presentation                                                                                                                                       |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/issues`    | Minimal preferred-behavior summaries                                                                                                               |
-| `/issues/p2` | Shared voting, public aggregate counts, full comment count, five initial root comments, five more per Load more, replies and the existing composer |
-| `/issues/p3` | Vote controls; after a successful nonzero vote action, an optional explanation composer; no results or other comments                              |
-| `/issues/p4` | Minimal summaries with a private Interested / Not interested / Clear preference disclosure                                                         |
-| `/issues/p5` | Minimal summaries with the description as the heading, falling back to preferred behavior for missing/blank historical descriptions                |
+| Prototype | URL          | Presentation                                                    |
+| --------- | ------------ | --------------------------------------------------------------- |
+| 1         | `/issues`    | Tags and attached conversation, with personal comments          |
+| 2         | `/issues/p2` | Title and attached conversation, with personal comments         |
+| 3         | `/issues/p3` | Vote then comment, with persistent personal comments            |
+| 4         | `/issues/p4` | Attached conversation, with personal comments                   |
+| 5         | `/issues/p5` | Minimalist preferred-behavior summaries                         |
+| 6         | `/issues/p6` | Full participation, public aggregate counts and shared comments |
+| 7         | `/issues/p7` | Description heading                                             |
+| 8         | `/issues/p8` | Interested / Not interested preferences                         |
 
-All routes use one overview and shared issue records. The selector preserves search/topic/sort while dropping pagination cursors. Search, topic filtering, ranking and page boundaries still execute in the database. Main navigation remains `/issues`. No prototype identifier is stored with contributions. No new AI calls, recommendations, or likes implementation was introduced; the existing app currently has no separate like UI to reuse. Canonical issue detail presentation and contribution permissions are unchanged.
+Personal comment/evidence details: [current extensions](personal-comments-and-conversations.md).
+
+All routes use one overview and shared issue records. Issue previews omit the contributor name/avatar and submission date; those remain on the canonical detail page. The selector preserves search/topic/sort while dropping pagination cursors. Search, topic filtering, ranking and page boundaries still execute in the database. Main navigation remains `/issues`. No prototype identifier is stored with contributions. No new AI calls, recommendations, or likes implementation was introduced; the existing app currently has no separate like UI to reuse. Canonical issue detail presentation and contribution permissions are unchanged.
 
 ## Implementation decisions
 
 - `CaseList` accepts the server-derived variant. `IssueSummary` composes existing moderation actions, `CaseDiscussion`/`CommentThread`, and the private `InterestMenu`. Description and preferred behavior map to `cases.description` and `cases.improvement` respectively. Headings use escaped Svelte interpolation, a bounded excerpt and a three-line visual clamp.
-- P1, P4 and P5 do not query discussion RPCs or download comment previews. P3 only reads the viewer's ballot and an empty thread shape. P2 batches current-page aggregates and five initial roots in one RPC (maximum 12 issue IDs), not sequential requests per card. Subsequent five-item comment responses wrap the canonical, bounded ten-item SQL page, retaining its permission, ordering and cursor checks. No complete thread is downloaded in advance.
-- P2 intentionally permits public aggregate access through its dedicated RPC/API path. Hiding these values elsewhere is a presentation rule for that same audience. Existing canonical detail RPC masking remains in place; voter identities are never returned.
-- P3's explanation visibility is component state, opened only by a successful ballot mutation during this visit. Refreshing or receiving saved ballots does not open it. The existing comment form validates text, preserves failures, blocks duplicate clicks and reuses an idempotent comment ID. It posts a normal shared root comment. Success clears and unmounts it; older comments are never rewritten when votes change. Withdrawing the ballot closes the optional composer.
-- P4 preferences are private records with `(user_id, case_id)` uniqueness, strict values, Auth/issue foreign keys and cascade cleanup. Ordinary table access is revoked and RLS enabled. Narrow owner-bound RPCs use `auth.uid()`; no API accepts another account ID. No totals, ranking effects, or prototype-origin analytics are stored. The native disclosure supports arrows/Home/End, Escape with focus return, focus/outside dismissal and 44px targets. Saving has pending, success and retry states.
-- Detail links carry a validated local `returnTo` parameter. Only the five exact overview paths and existing My Issues destination are accepted; external/protocol-relative/other routes fall back to `/issues`. Existing SvelteKit snapshots preserve loaded pages and scroll, scoped to pathname, query, account and current admin status. Explicit return and browser Back reuse the same history entry. If the feed revision changed, the loaded window is rebuilt from fresh authorized pages before restoring scroll. Cached moderated content is never restored; a concurrent-change or network failure offers a refresh.
-- Direct issue URLs without context return to `/issues`. The explicit `p2`–`p5` static routes take precedence over the dynamic UUID detail route. No detail pages are duplicated.
+- P5, P7 and P8 do not query discussion RPCs or download comment previews. P3 reads the viewer's ballot and bounded own-comment pages. P6 batches current-page aggregates and five initial roots in one RPC (maximum 12 issue IDs), not sequential requests per card. Subsequent five-item comment responses wrap the canonical, bounded ten-item SQL page, retaining its permission, ordering and cursor checks. No complete thread is downloaded in advance.
+- P6 intentionally permits public aggregate access through its dedicated RPC/API path. Hiding these values elsewhere is a presentation rule for that same audience. Existing canonical detail RPC masking remains in place; voter identities are never returned.
+- P3's explanation visibility is component state, opened only by a successful ballot mutation during this visit. Refreshing or receiving saved ballots does not open it. The existing comment form validates text, preserves failures, blocks duplicate clicks and reuses an idempotent comment ID. It posts a normal shared root comment. Success clears and unmounts the input while keeping saved own comments visible; older comments are never rewritten when votes change. Withdrawing the ballot closes the optional composer.
+- P8 preferences are private records with `(user_id, case_id)` uniqueness, strict values, Auth/issue foreign keys and cascade cleanup. Ordinary table access is revoked and RLS enabled. Narrow owner-bound RPCs use `auth.uid()`; no API accepts another account ID. No totals, ranking effects, or prototype-origin analytics are stored. The native disclosure supports arrows/Home/End, Escape with focus return, focus/outside dismissal and 44px targets. Saving has pending, success and retry states.
+- Detail links carry a validated local `returnTo` parameter. Only the eight exact overview paths and existing My Issues destination are accepted; external/protocol-relative/other routes fall back to `/issues`. Existing SvelteKit snapshots preserve loaded pages and scroll, scoped to pathname, query, account and current admin status. Explicit return and browser Back reuse the same history entry. If the feed revision changed, the loaded window is rebuilt from fresh authorized pages before restoring scroll. Cached moderated content is never restored; a concurrent-change or network failure offers a refresh.
+- Direct issue URLs without context return to `/issues`. The explicit `p2`–`p8` static routes take precedence over the dynamic UUID detail route. No detail pages are duplicated.
+
+## Numbering and stable implementations
+
+`prototypeOptions` in `src/lib/issue-prototypes.ts` is the single ordered menu/URL mapping. Public numbers are translated to stable internal component/SQL layout identifiers at the overview and API boundaries. SQL identifiers retain their previous meaning; the reorder does not rewrite data or require a migration. Detail discussion requests without a prototype remain unchanged. My Issues explicitly retains its minimalist layout.
 
 ## Setup
 

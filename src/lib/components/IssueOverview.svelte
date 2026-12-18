@@ -124,11 +124,15 @@
     overview
       ? [
           {
-            label: 'Good response',
+            label: 'Wanted behavior',
             value: overview.behaviors.good,
             key: 'good',
           },
-          { label: 'Bad response', value: overview.behaviors.bad, key: 'bad' },
+          {
+            label: 'Unwanted behavior',
+            value: overview.behaviors.bad,
+            key: 'bad',
+          },
           {
             label: 'Unclassified',
             value: overview.behaviors.unclassified,

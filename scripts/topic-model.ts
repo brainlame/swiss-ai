@@ -65,10 +65,10 @@ export type Classifier = (
   reconcile?: boolean,
 ) => Promise<unknown>;
 
-function approvedText(value: unknown, limit: number) {
+function approvedText(value: unknown, limit: number, optional = false) {
   if (
     typeof value !== 'string' ||
-    !value.trim() ||
+    (!optional && !value.trim()) ||
     Buffer.byteLength(value) > limit ||
     unsafe.test(value.replace(/[\n\r\t]/g, ' '))
   )
@@ -98,7 +98,7 @@ export function approvedInputs(
       return {
         ref: `i${index + 1}`,
         description: approvedText(entry.description, limits.description),
-        improvement: approvedText(entry.improvement, limits.improvement),
+        improvement: approvedText(entry.improvement, limits.improvement, true),
         principle: approvedText(entry.principle, limits.principle),
         behavior: issue.behavior ?? 'unclassified',
         ...(entry.evidence

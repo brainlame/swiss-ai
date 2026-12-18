@@ -1,11 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   overviewReturn,
+  layoutFor,
+  prototypeForLayout,
+  prototypeOptions,
   prototypeFor,
   previewHeading,
 } from '../../src/lib/issue-prototypes';
 import { POST } from '../../src/routes/api/issues/[id]/interest/+server';
 describe('prototype context and private preference boundary', () => {
+  it('matches the requested public order with reversible layout mappings', () => {
+    expect(prototypeOptions.map((option) => option.layout)).toEqual([
+      8, 7, 3, 6, 1, 2, 5, 4,
+    ]);
+    for (const option of prototypeOptions) {
+      expect(layoutFor(option.id)).toBe(option.layout);
+      expect(prototypeForLayout(option.layout)).toBe(option.id);
+    }
+  });
   it('uses description for P5 with safe historical fallbacks', () => {
     expect(previewHeading('Description', 'Preferred', 5)).toBe('Description');
     expect(previewHeading('Description', 'Preferred', 1)).toBe('Preferred');
@@ -21,6 +33,9 @@ describe('prototype context and private preference boundary', () => {
       '/issues/p3',
       '/issues/p4',
       '/issues/p5',
+      '/issues/p6',
+      '/issues/p7',
+      '/issues/p8',
       '/my-issues',
     ])
       expect(overviewReturn(path + '?q=hello&sort=discussed')).toBe(
@@ -29,7 +44,7 @@ describe('prototype context and private preference boundary', () => {
     for (const path of [
       'https://evil.test',
       '//evil.test',
-      '/issues/p6',
+      '/issues/p9',
       '/issues/123',
       '/issues/../settings',
       '/issues\\evil',
@@ -38,7 +53,7 @@ describe('prototype context and private preference boundary', () => {
     ])
       expect(overviewReturn(path)).toBe('/issues');
     expect(prototypeFor('/issues/p5')).toBe(5);
-    expect(prototypeFor('/issues/p6')).toBe(1);
+    expect(prototypeFor('/issues/p6')).toBe(6);
   });
   it('rejects forged or unauthenticated preference mutations without database calls', async () => {
     for (const [user, origin, value, status] of [

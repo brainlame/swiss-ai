@@ -1,4 +1,9 @@
 import { test, expect } from '@playwright/test';
+import {
+  layoutFor,
+  prototypePath,
+  type IssuePrototype,
+} from '../../src/lib/issue-prototypes.ts';
 import { signin } from './helpers';
 const id = 'eeeeeeee-0000-4000-8000-000000000001';
 test.beforeEach(async ({ request }) => {
@@ -6,35 +11,43 @@ test.beforeEach(async ({ request }) => {
     true,
   );
 });
-test('all five overview routes share search and selector context with distinct presentations', async ({
+test('all eight overview routes share search and selector context with distinct presentations', async ({
   page,
 }) => {
-  for (let v = 1; v <= 5; v++) {
+  for (let v = 1; v <= 8; v++) {
     await page.goto(v === 1 ? '/issues' : '/issues/p' + v);
     await expect(page.locator('.issue-summary')).toHaveCount(10);
     await expect(page.getByLabel('All Issues prototype')).toHaveValue(
       String(v),
     );
+    const layout = layoutFor(v as IssuePrototype);
     const card = page.locator('.issue-summary').first();
-    await expect(card.locator('h2').first()).toHaveText(
-      v === 5
-        ? 'The chatbot admitted uncertainty and explained how to verify its answer.'
-        : 'Add a commitment to explain uncertainty and verification.',
-    );
-    if ([1, 4, 5].includes(v))
+    if ([6, 8].includes(layout))
+      await expect(card).not.toContainText(
+        'Add a commitment to explain uncertainty and verification.',
+      );
+    else
+      await expect(card.locator('h2').first()).toHaveText(
+        layout === 7
+          ? 'An AI response to discuss'
+          : layout === 5
+            ? 'The chatbot admitted uncertainty and explained how to verify its answer.'
+            : 'Add a commitment to explain uncertainty and verification.',
+      );
+    if ([1, 4, 5].includes(layout))
       await expect(card.locator('.case-discussion')).toHaveCount(0);
-    if (v === 2) {
+    if (layout === 2) {
       await expect(card.locator('.upvote-count')).toContainText(
-        '1 good response',
+        '1 wanted behavior',
       );
       await expect(card.locator('.comment-thread')).toHaveCount(5);
     }
-    if (v === 3) {
+    if (layout === 3) {
+      await expect(card.locator('.vote-summary,.comment-composer')).toHaveCount(
+        0,
+      );
       await expect(
-        card.locator('.vote-summary,.comment-thread,.comment-composer'),
-      ).toHaveCount(0);
-      await expect(
-        card.getByRole('button', { name: 'Good response', exact: true }),
+        card.getByRole('button', { name: 'Wanted behavior', exact: true }),
       ).toBeVisible();
     }
     expect(
@@ -46,15 +59,15 @@ test('all five overview routes share search and selector context with distinct p
   await page.getByLabel('Search issues').fill('uncertainty');
   await expect(page.locator('.issue-summary')).toHaveCount(1);
   await page.getByLabel('Sort by').selectOption('discussed');
-  await page.getByLabel('All Issues prototype').selectOption('2');
+  await page.getByLabel('All Issues prototype').selectOption('6');
   await expect(page.getByLabel('Search issues')).toHaveValue('uncertainty');
   await expect(page.getByLabel('Sort by')).toHaveValue('discussed');
   await expect(page.locator('.issue-summary')).toHaveCount(1);
 });
-test('P2 public counts and five-comment pages stay independent and controls never navigate', async ({
+test('P6 public counts and five-comment pages stay independent and controls never navigate', async ({
   page,
 }) => {
-  await page.goto('/issues/p2');
+  await page.goto('/issues/p6');
   const card = page.locator('.issue-summary').first();
   await expect(card.locator('.discussion-heading')).toContainText('26');
   await expect(card.locator('.comment-thread')).toHaveCount(5);
@@ -68,7 +81,7 @@ test('P2 public counts and five-comment pages stay independent and controls neve
   await expect(
     page.locator('.issue-summary').nth(1).locator('.comment-thread'),
   ).toHaveCount(0);
-  await expect(page).toHaveURL('/issues/p2');
+  await expect(page).toHaveURL('/issues/p6');
   const normal = await (
     await page.request.get('/api/issues/' + id + '/discussion')
   ).json();
@@ -81,7 +94,9 @@ test('P3 explanation requires a successful vote and shares normal comments witho
   await signin(page, 'citizen@fixtures.invalid', '/issues/p3');
   const card = page.locator('.issue-summary').first();
   await expect(card.locator('.comment-composer')).toHaveCount(0);
-  await card.getByRole('button', { name: 'Bad response', exact: true }).click();
+  await card
+    .getByRole('button', { name: 'Unwanted behavior', exact: true })
+    .click();
   await expect(card.locator('.comment-guidance')).toHaveText(
     'Why did you choose this? What would you prefer the AI to do?',
   );
@@ -109,12 +124,16 @@ test('P3 explanation requires a successful vote and shares normal comments witho
   await expect(card.locator('.comment-composer')).toHaveCount(0);
   await expect(card).toContainText('Explanation posted.');
   await page.reload();
-  await expect(card.locator('.comment-composer,.comment-thread')).toHaveCount(
-    0,
+  await expect(card.locator('.comment-composer')).toHaveCount(0);
+  await expect(card.locator('.comment-list')).toContainText(
+    'A shared prototype explanation.',
   );
-  await page.getByLabel('All Issues prototype').selectOption('2');
+  await expect(card.locator('.comment-list')).not.toContainText(
+    'The proposed improvement should explain when verification',
+  );
+  await page.getByLabel('All Issues prototype').selectOption('6');
   await expect(
-    card.getByRole('button', { name: 'Bad response', exact: true }),
+    card.getByRole('button', { name: 'Unwanted behavior', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(card.locator('.discussion-heading')).toContainText('27');
   for (let i = 0; i < 2; i++)
@@ -123,15 +142,15 @@ test('P3 explanation requires a successful vote and shares normal comments witho
     'A shared prototype explanation.',
   );
 });
-test('P4 private preferences replace, persist and clear with keyboard and outside dismissal', async ({
+test('P8 private preferences replace, persist and clear with keyboard and outside dismissal', async ({
   page,
 }) => {
-  await signin(page, 'citizen@fixtures.invalid', '/issues/p4');
+  await signin(page, 'citizen@fixtures.invalid', '/issues/p8');
   const card = page.locator('.issue-summary').first();
   const menu = card.locator('.interest-menu');
   const trigger = menu.locator('summary');
   const href = await card
-    .getByRole('link', { name: 'View issue', exact: true })
+    .getByRole('link', { name: 'View more details', exact: true })
     .getAttribute('href');
   await trigger.focus();
   await page.keyboard.press('ArrowDown');
@@ -163,15 +182,15 @@ test('P4 private preferences replace, persist and clear with keyboard and outsid
   await expect(menu).toHaveJSProperty('open', false);
   expect(
     await card
-      .getByRole('link', { name: 'View issue', exact: true })
+      .getByRole('link', { name: 'View more details', exact: true })
       .getAttribute('href'),
   ).toBe(href);
 });
 test('detail return and browser Back restore each prototype and appended pages', async ({
   page,
 }) => {
-  for (const v of [2, 3, 4, 5]) {
-    await page.goto('/issues/p' + v + '?sort=discussed');
+  for (const v of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
+    await page.goto(prototypePath(v) + '?sort=discussed');
     await page
       .locator('.load-more')
       .getByRole('button', { name: 'Load more', exact: true })
@@ -180,7 +199,7 @@ test('detail return and browser Back restore each prototype and appended pages',
     const link = page
       .locator('.issue-summary')
       .nth(12)
-      .getByRole('link', { name: 'View issue', exact: true });
+      .getByRole('link', { name: 'View more details', exact: true });
     await link.scrollIntoViewIfNeeded();
     const y = await page.evaluate(() => scrollY);
     await link.click();
@@ -189,7 +208,7 @@ test('detail return and browser Back restore each prototype and appended pages',
     ).toBeVisible();
     if (v % 2) await page.goBack();
     else await page.locator('.back-link').click();
-    await expect(page).toHaveURL('/issues/p' + v + '?sort=discussed');
+    await expect(page).toHaveURL(prototypePath(v) + '?sort=discussed');
     await expect(page.locator('.issue-summary')).toHaveCount(20);
     await expect
       .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - y))
@@ -201,11 +220,11 @@ test('detail return and browser Back restore each prototype and appended pages',
 test('signed-out interest selection returns through the normal authentication flow', async ({
   page,
 }) => {
-  await page.goto('/issues/p4?q=uncertainty');
+  await page.goto('/issues/p8?q=uncertainty');
   const menu = page.locator('.interest-menu').first();
   await menu.locator('summary').click();
   await menu.getByRole('button', { name: /^Interested/ }).click();
-  await expect(page).toHaveURL(/\/signin\?next=%2Fissues%2Fp4/);
+  await expect(page).toHaveURL(/\/signin\?next=%2Fissues%2Fp8/);
 });
 
 test('return after a shared vote reloads the loaded window without stale cached content', async ({
@@ -220,14 +239,17 @@ test('return after a shared vote reloads the loaded window without stale cached 
   const link = page
     .locator('.issue-summary')
     .nth(12)
-    .getByRole('link', { name: 'View issue', exact: true });
+    .getByRole('link', { name: 'View more details', exact: true });
   await link.scrollIntoViewIfNeeded();
   const y = await page.evaluate(() => scrollY);
   await link.click();
   await expect(
     page.getByRole('heading', { name: 'Issue details', exact: true }),
   ).toBeVisible();
-  const vote = page.getByRole('button', { name: 'Bad response', exact: true });
+  const vote = page.getByRole('button', {
+    name: 'Unwanted behavior',
+    exact: true,
+  });
   await vote.click();
   await expect(vote).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.back-link').click();

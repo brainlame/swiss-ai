@@ -6,6 +6,7 @@
   import { chatbotHints } from '#lib/chatbot-hints.js';
   import {
     attachConversation,
+    discardIssueFlow,
     clearConversation,
     returnToConversation,
     selectConversation,
@@ -34,13 +35,6 @@
   const selectedCount = $derived(
     selecting && startExchange >= 0 ? (endExchange - startExchange + 1) * 2 : 0,
   );
-  function beginSelection() {
-    if (sending || !exchanges.length) return;
-    if (startExchange < 0) startExchange = endExchange = exchanges.length - 1;
-    selecting = true;
-    window.dispatchEvent(new Event('tutorial:select'));
-    caseError = '';
-  }
   function setStart(event: Event) {
     startExchange = Number((event.target as HTMLSelectElement).value);
     if (endExchange < startExchange) endExchange = startExchange;
@@ -62,7 +56,9 @@
   async function createCase() {
     if (openingCase || sending || !messages.length) return;
     caseError = '';
-    const range = { start: startExchange, end: endExchange };
+    const range = selecting
+      ? { start: startExchange, end: endExchange }
+      : { start: 0, end: exchanges.length - 1 };
     try {
       validateTranscript(selectConversation(messages, range));
     } catch (e) {
@@ -91,7 +87,10 @@
   }
 
   beforeNavigate(({ to }) => {
-    if (to?.route.id !== '/chatbot') resetConversation();
+    if (to?.route.id !== '/chatbot') {
+      if (to?.url.pathname !== '/submit') discardIssueFlow();
+      resetConversation();
+    }
   });
 
   function trackPosition() {
@@ -138,7 +137,7 @@
       draft = returning.draft;
       startExchange = returning.range.start;
       endExchange = returning.range.end;
-      selecting = true;
+      selecting = page.url.searchParams.get('select') === 'messages';
       void tick().then(resizeComposer);
     }
     // Touch devices retain the keyboard's natural multiline Enter behavior.
@@ -261,12 +260,8 @@
         class="button submit-conversation"
         data-tour={selecting ? 'continue' : 'attach'}
         disabled={!ready || !messages.length || sending || openingCase}
-        onclick={selecting ? createCase : beginSelection}
-        >{openingCase
-          ? 'Opening…'
-          : selecting
-            ? 'Continue to issue'
-            : 'Submit an issue'}</button
+        onclick={createCase}
+        >{openingCase ? 'Opening…' : 'Continue to issue'}</button
       >
     </div>
     {#if page.url.searchParams.get('evidence') === 'missing'}<p
@@ -278,7 +273,8 @@
     <p id="chatbot-introduction">
       Try asking the chatbot something you think it might not be able to respond
       to appropriately. Notice a particularly helpful or unhelpful response?
-      Select “Submit an issue.”
+      Select “Continue to issue” to open the form with your conversation
+      attached.
     </p>
   </div>
 
@@ -409,7 +405,7 @@
           oninput={resizeComposer}
           onkeydown={keydown}
           placeholder="Write a message…"
-          aria-describedby="chatbot-introduction chat-keyboard-hint"
+          aria-describedby="chatbot-introduction"
           autocomplete="off"
           spellcheck="true"
           disabled={!ready}></textarea>

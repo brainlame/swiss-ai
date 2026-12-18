@@ -3,11 +3,13 @@
   let {
     transcript,
     onback,
+    onselect,
     sample = false,
     backDisabled = false,
   }: {
     transcript: Transcript;
     sample?: boolean;
+    onselect?: () => void | Promise<void>;
     onback?: () => void | Promise<void>;
     backDisabled?: boolean;
   } = $props();
@@ -29,11 +31,16 @@
         >{/if}
     </div>
   </div>
-  <p class="helper">
-    {sample
-      ? 'Fictional conversation illustrating this issue.'
-      : transcript.length + ' messages from the simulated chatbot.'}
-  </p>
+  {#if onselect}<div class="evidence-selection-control">
+      <span class="helper">{transcript.length} messages included</span>
+      <button
+        type="button"
+        class="text-button"
+        data-tour="select-messages"
+        disabled={backDisabled}
+        onclick={onselect}>Choose messages to include</button
+      >
+    </div>{/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (Long, read-only transcripts need a keyboard-focusable scroll area.) -->
   <div
     class="evidence-bubbles"

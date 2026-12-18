@@ -16,10 +16,11 @@
     judgment: 'comment',
     filters: 'list',
     list: 'chatbot',
+    attachment: 'behavior',
     selection: 'continue',
     behavior: 'description',
-    description: 'improvement',
-    improvement: 'submit',
+    description: 'metadata',
+    metadata: 'submit',
   };
   let step = $state<Step | null>(null);
   const current = $derived(step ? steps[step] : null);
@@ -83,8 +84,15 @@
   afterNavigate(({ to }) => {
     const path = to?.url.pathname;
     if (step === 'chatbot' && path === '/chatbot') advance('message');
-    if (stepsForAttachment.has(step ?? '') && path === '/submit')
+    if (step === 'attach' && path === '/submit') advance('attachment');
+    else if (stepsForAttachment.has(step ?? '') && path === '/submit')
       advance('behavior');
+    if (
+      current?.number === 5 &&
+      path === '/chatbot' &&
+      to?.url.searchParams.get('select') === 'messages'
+    )
+      advance('selection');
     if (step === 'more' && path === '/issues') advance('filters');
   });
   const stepsForAttachment = new Set(['attach', 'selection', 'continue']);
@@ -100,7 +108,7 @@
     const saved = () => {
       if (
         step &&
-        ['behavior', 'description', 'improvement', 'submit'].includes(step)
+        ['behavior', 'description', 'metadata', 'submit'].includes(step)
       )
         advance('created');
     };
@@ -120,9 +128,7 @@
     const node = document.querySelector<HTMLElement>(selector);
     // The same field IDs also appear on the edit screen.
     if (
-      ['behavior', 'description', 'improvement', 'submit'].includes(
-        step ?? '',
-      ) &&
+      ['behavior', 'description', 'metadata', 'submit'].includes(step ?? '') &&
       page.url.pathname !== '/submit'
     )
       return null;

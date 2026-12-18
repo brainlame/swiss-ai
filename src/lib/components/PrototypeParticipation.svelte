@@ -6,7 +6,8 @@
     item,
     variant,
     isAdmin,
-  }: { item: CaseSummary; variant: 2 | 3; isAdmin: boolean } = $props();
+  }: { item: CaseSummary; variant: 2 | 3 | 6 | 7 | 8; isAdmin: boolean } =
+    $props();
 </script>
 
 <CaseDiscussion

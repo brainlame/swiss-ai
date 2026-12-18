@@ -19,6 +19,8 @@
   let {
     pageSize = 10,
     composerOnly = false,
+    ownOnly = false,
+    showComposer = true,
     onposted = () => {},
     caseId,
     initial,
@@ -34,6 +36,8 @@
   }: {
     pageSize?: number;
     composerOnly?: boolean;
+    ownOnly?: boolean;
+    showComposer?: boolean;
     onposted?: () => void;
     caseId: string;
     initial: ThreadSummary;
@@ -64,10 +68,12 @@
   const visibleRoots = $derived(
     appendComments(comments, postedRoots).map(displayComment),
   );
-  let expanded = $state(untrack(() => pageSize === 5)),
+  let expanded = $state(untrack(() => pageSize === 5 || ownOnly)),
     moreRoots = $state(
       untrack(
-        () => pageSize === 5 && initial.root_count > initial.preview.length,
+        () =>
+          (pageSize === 5 || ownOnly) &&
+          initial.root_count > initial.preview.length,
       ),
     ),
     loadingRoots = $state(false);
@@ -232,6 +238,7 @@
       draft = '';
       pendingId = '';
       notice = 'Comment posted.';
+      if (ownOnly) onposted();
       if (composerOnly) {
         onposted();
         return;
@@ -338,50 +345,57 @@
 
 <div class="reason-thread">
   {#if !composerOnly}<div class="discussion-heading">
-      <h3>Comments <span>{discussion.comment_count}</span></h3>
+      <h3>
+        {ownOnly ? 'Your comments' : 'Comments'}
+        <span>{discussion.comment_count}</span>
+      </h3>
       <!-- <span class="anonymous-note">Anonymous discussion</span> -->
     </div>
   {/if}
-  <div class="comment-guidance" data-tour="comment-guidance">
-    {#if composerOnly}<p>
-        Why did you choose this? What would you prefer the AI to do?
-      </p>{:else}<p>Why did you judge this response this way?</p>
-      <p>What would you prefer the AI to do instead?</p>{/if}
-  </div>
-  {#if signedIn}
-    <form class="comment-composer" onsubmit={postComment}>
-      <label class="sr-only" for={'comment-' + fieldId}>{label}</label>
-      <textarea
-        id={'comment-' + fieldId}
-        bind:value={draft}
-        placeholder={side === 'general'
-          ? 'Add to the discussion…'
-          : 'Explain your reasoning…'}
-        rows="2"
-        maxlength="2000"
-        required
-        disabled={posting}
-        aria-describedby={'comment-help-' + fieldId}></textarea>
-      <div class="comment-composer-footer">
-        <button
-          type="submit"
-          class="button small-button"
-          disabled={!ready || posting || !draft.trim()}
-          >{posting ? 'Posting…' : 'Comment'}</button
-        >
-      </div>
-    </form>
-  {:else}
-    <div class="comment-signin">
-      <textarea
-        aria-label={label}
-        placeholder="Sign in to add a comment…"
-        rows="2"
-        readonly></textarea>
-      <div>
-        <a href={signIn}>Sign in to comment</a><span>Comments are public.</span>
-      </div>
+  {#if showComposer}
+    <div class="comment-guidance" data-tour="comment-guidance">
+      {#if composerOnly || ownOnly}<p>
+          Why did you choose this? What would you prefer the AI to do?
+        </p>{:else}<p>Why did you judge this response this way?</p>
+        <p>What would you prefer the AI to do instead?</p>{/if}
     </div>
+    {#if signedIn}
+      <form class="comment-composer" onsubmit={postComment}>
+        <label class="sr-only" for={'comment-' + fieldId}>{label}</label>
+        <textarea
+          id={'comment-' + fieldId}
+          bind:value={draft}
+          placeholder={side === 'general'
+            ? 'Add to the discussion…'
+            : 'Explain your reasoning…'}
+          rows="2"
+          maxlength="2000"
+          required
+          disabled={posting}
+          aria-describedby={'comment-help-' + fieldId}></textarea>
+        <div class="comment-composer-footer">
+          <button
+            type="submit"
+            class="button small-button"
+            disabled={!ready || posting || !draft.trim()}
+            >{posting ? 'Posting…' : 'Comment'}</button
+          >
+        </div>
+      </form>
+    {:else}
+      <div class="comment-signin">
+        <textarea
+          aria-label={label}
+          placeholder="Sign in to add a comment…"
+          rows="2"
+          readonly></textarea>
+        <div>
+          <a href={signIn}>Sign in to comment</a><span
+            >Comments are public.</span
+          >
+        </div>
+      </div>
+    {/if}
   {/if}
   {#if notice}<p class="discussion-status" role="status">{notice}</p>{/if}
   <!-- {#if !comments.length}<p class="discussion-empty">
@@ -392,6 +406,7 @@
         <div class="comment-thread">
           <CommentEntry
             {comment}
+            allowReply={!ownOnly}
             {now}
             {signedIn}
             {isAdmin}
@@ -403,7 +418,7 @@
             onreply={() => startReply(comment.id)}
             ondelete={() => confirmDelete(comment)}
           />
-          {#if comment.reply_count > 0 || threads[comment.id]?.items.length}
+          {#if !ownOnly && (comment.reply_count > 0 || threads[comment.id]?.items.length)}
             <button
               class="thread-toggle"
               type="button"

@@ -2,7 +2,7 @@ import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { avatarUrls } from '#lib/server/profiles.js';
 import { isAdmin } from '#lib/server/admin.js';
-import { prototypeFor } from '#lib/issue-prototypes.js';
+import { prototypeFor, layoutFor } from '#lib/issue-prototypes.js';
 import { browseParams, rankedParams, UUID } from '#lib/validation.js';
 import type { CaseRecord, CaseSummary, Screenshot } from '#lib/types.js';
 export function requireUser(event: Pick<RequestEvent, 'locals' | 'url'>) {
@@ -71,7 +71,7 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
     const { data, error: e } = await db
       .rpc('browse_cases', { ...browseParams(url), p_mine: true })
       .select(
-        'id,constitution_number,description,improvement,created_at,updated_at,status,version,behavior,is_sample',
+        'id,constitution_number,title,tags,explanation,description,improvement,created_at,updated_at,status,version,behavior,is_sample',
       );
     if (e) error(503, 'Issues could not be loaded. Please retry.');
     rows = (data ?? []) as typeof rows;
@@ -104,12 +104,13 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
           ? '/issues/p' + url.searchParams.get('prototype')
           : url.pathname,
       );
+  const layout = mine ? 1 : layoutFor(variant);
   let summaries: import('#lib/discussion.js').Discussion[] = [];
   let interests: Record<string, string> = {};
-  if (variant === 2 || variant === 3) {
+  if ([2, 3, 6, 7, 8].includes(layout)) {
     const result = await db.rpc('prototype_discussions', {
       p_cases: visible.map((r) => r.id),
-      p_variant: variant,
+      p_variant: layout,
     });
     if (result.error)
       error(
@@ -118,7 +119,7 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
       );
     summaries = await avatarUrls(db, result.data);
   }
-  if (variant === 4) {
+  if (layout === 4) {
     const result = await db.rpc('issue_interests', {
       p_cases: visible.map((r) => r.id),
     });
@@ -130,11 +131,32 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
     interests = result.data;
   }
 
+  let evidence: {
+    case_id: string;
+    transcript: import('#lib/chat-evidence.js').Transcript;
+  }[] = [];
+  if (layout >= 6) {
+    const result = await db.rpc('prototype_evidence', {
+      p_cases: visible.map((row) => row.id),
+    });
+    if (result.error)
+      error(
+        503,
+        'Conversation previews could not load. Apply the preview migration and retry.',
+      );
+    evidence = result.data;
+  }
   return {
     items: await withImages(
       db,
       visible.map((row) => ({
         ...row,
+        ...(layout >= 6
+          ? {
+              conversation_preview:
+                evidence.find((e) => e.case_id === row.id)?.transcript ?? [],
+            }
+          : {}),
         discussion: summaries?.find((s) => s.case_id === row.id) ?? null,
       })),
     ),
@@ -169,7 +191,7 @@ export async function getCase(
   const { data, error: e } = await db
     .from('cases')
     .select(
-      'id,constitution_number,description,improvement,created_at,updated_at,status,version,chat_prompt,chat_response,transcript,behavior,is_sample',
+      'id,constitution_number,title,tags,explanation,description,improvement,created_at,updated_at,status,version,chat_prompt,chat_response,transcript,behavior,is_sample',
     )
     .eq('id', id)
     .maybeSingle();

@@ -8,6 +8,8 @@ export type IssueFormDraft = {
   id: string;
   description: string;
   improvement: string;
+  title?: string;
+  tags?: string;
   behavior: 'good' | 'bad' | '';
 };
 const freeze = (messages: Transcript): Transcript =>
@@ -71,6 +73,11 @@ export function takeConversation(): Transcript | null {
   const value = pending;
   pending = null;
   return value;
+}
+// Allows Back from the picker to restore the unchanged attachment without
+// persisting any conversation to browser storage or the server.
+export function currentAttachment(): Transcript | null {
+  return flow?.selected ?? null;
 }
 export function clearConversation() {
   pending = null;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prototypeForLayout } from '#lib/issue-prototypes.js';
   import { onMount, untrack } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -13,7 +14,7 @@
     sample = false,
     isAdmin = false,
   }: {
-    variant?: 2 | 3 | null;
+    variant?: 2 | 3 | 6 | 7 | 8 | null;
     caseId: string;
     initial: Discussion | null;
     signedIn: boolean;
@@ -21,6 +22,9 @@
     isAdmin?: boolean;
     onvote?: () => void;
   } = $props();
+  const personal = $derived(
+    variant === 3 || (variant !== null && variant >= 6),
+  );
   let discussion = $state<Discussion | null>(untrack(() => initial));
   let ready = $state(false),
     voting = $state(false),
@@ -59,7 +63,7 @@
   );
   async function read<T>(params = ''): Promise<T> {
     const query = new URLSearchParams(params);
-    if (variant) query.set('prototype', String(variant));
+    if (variant) query.set('prototype', String(prototypeForLayout(variant)));
     const response = await fetch(endpoint + (query.size ? '?' + query : ''));
     const result = await response.json();
     if (!response.ok)
@@ -106,7 +110,7 @@
     try {
       await mutate({ action: 'vote', value: selected });
       discussion.my_vote = selected;
-      if (variant === 3) {
+      if (personal) {
         explain = selected !== 0;
         notice = '';
       }
@@ -157,7 +161,7 @@
             ><path
               d="M7 10v11H3V10h4Zm0 10h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 10h-5l.8-4.3A2.3 2.3 0 0 0 12.5 3L7 10"
             /></svg
-          >Good response</button
+          >Wanted behavior</button
         >
         <button
           type="button"
@@ -178,14 +182,14 @@
               transform="rotate(180 12 12)"
               d="M7 10v11H3V10h4Zm0 10h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 10h-5l.8-4.3A2.3 2.3 0 0 0 12.5 3L7 10"
             /></svg
-          >Bad response</button
+          >Unwanted behavior</button
         >
       </div>
-      {#if variant !== 3 && canViewResults}
+      {#if !personal && canViewResults}
         <div
           class="vote-bar"
           role="img"
-          aria-label={`${discussion.upvotes} good-response votes and ${discussion.downvotes} bad-response votes`}
+          aria-label={`${discussion.upvotes} votes for wanted behavior and ${discussion.downvotes} votes for unwanted behavior`}
         >
           <span
             class="vote-bar-up"
@@ -197,41 +201,41 @@
           ></span>
         </div>
       {/if}
-      {#if variant !== 3}<div class="vote-summary">
+      {#if !personal}<div class="vote-summary">
           {#if canViewResults}<span class="upvote-count"
               >{discussion.upvotes}
-              {discussion.upvotes === 1 ? 'good response' : 'good responses'} · {upPercent}%</span
+              wanted behavior ·
+              {upPercent}%</span
             ><span class="downvote-count"
               >{discussion.downvotes}
-              {discussion.downvotes === 1 ? 'bad response' : 'bad responses'} · {totalVotes
-                ? 100 - upPercent
-                : 0}%</span
+              unwanted behavior · {totalVotes ? 100 - upPercent : 0}%</span
             >
           {/if}
         </div>
       {/if}
       {#if voting}<p class="sr-only" role="status">Saving vote…</p>{/if}
-      {#if variant !== 3 || explain}<div class="unified-comments">
-          <CommentThread
-            pageSize={variant === 2 ? 5 : 10}
-            composerOnly={variant === 3}
-            onposted={() => {
-              explain = false;
-              notice = 'Explanation posted.';
-            }}
-            {caseId}
-            initial={discussion}
-            currentVote={discussion.my_vote}
-            {isAdmin}
-            side="general"
-            {signedIn}
-            {now}
-            {ready}
-            {signIn}
-            {read}
-            {mutate}
-          />
-        </div>{/if}
+      <div class="unified-comments">
+        <CommentThread
+          pageSize={variant === 2 ? 5 : 10}
+          ownOnly={personal}
+          showComposer={!personal || explain}
+          onposted={() => {
+            explain = false;
+            notice = 'Explanation posted.';
+          }}
+          {caseId}
+          initial={discussion}
+          currentVote={discussion.my_vote}
+          {isAdmin}
+          side="general"
+          {signedIn}
+          {now}
+          {ready}
+          {signIn}
+          {read}
+          {mutate}
+        />
+      </div>
       {#if notice}<p role="status">{notice}</p>{/if}
     </div>
   {:else}<p class="discussion-error">

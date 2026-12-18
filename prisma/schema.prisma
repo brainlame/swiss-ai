@@ -19,6 +19,10 @@ model Constitution {
 model Case {
  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
  constitutionNumber Int? @map("constitution_number") @db.SmallInt
+ title String @default("")
+ tags String[] @default([])
+ explanation String?
+ // SQL validates optional text/tag bounds; legacy fields remain preserved.
  description String
  improvement String
  transcript Json? @db.JsonB

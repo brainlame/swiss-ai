@@ -1,14 +1,17 @@
 <script lang="ts">
+  import { issueLabel } from '#lib/issue-details.js';
+  import ChatEvidence from '#lib/components/ChatEvidence.svelte';
+  import { prototypeTitle, prototypeTags } from '#lib/prototype-editorial.js';
   import PrototypeParticipation from '#lib/components/PrototypeParticipation.svelte';
   import InterestMenu from '#lib/components/InterestMenu.svelte';
   import {
     previewHeading,
+    isPersonalPrototype,
     type IssuePrototype,
   } from '#lib/issue-prototypes.js';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import Avatar from '#lib/components/Avatar.svelte';
-  import { date, behaviorLabel, type CaseSummary } from '#lib/types.js';
+  import { behaviorLabel, type CaseSummary } from '#lib/types.js';
   import DeleteIssue from '#lib/components/DeleteIssue.svelte';
   import ModerateContribution from '#lib/components/ModerateContribution.svelte';
   let {
@@ -66,44 +69,70 @@
       >{behaviorLabel(item.behavior)}</span
     >
   </div>
-  <p class="issue-preview-label">
+  <!-- <p class="issue-preview-label">
     {variant === 5 && item.description?.trim()
       ? 'What happened'
       : 'Preferred behavior'}
-  </p>
-  <h2>
-    <a {href} onclick={open}
-      >{short(
-        previewHeading(item.description, item.improvement, variant),
-        240,
-      )}</a
-    >
-  </h2>
-  <div class="case-meta">
-    <span class="profile-identity"
-      ><Avatar src={item.avatar_url} />{item.author ?? 'Name not set'}</span
-    ><time datetime={item.created_at}>{date(item.created_at)}</time>
-  </div>
+  </p> -->
+  {#if variant === 7}
+    <h2 class="prototype-title">
+      <a {href} onclick={open}
+        >{item.title?.trim() || prototypeTitle(item.id)}</a
+      >
+    </h2>
+  {:else if variant < 6}
+    <h2>
+      <a {href} onclick={open}
+        >{short(
+          previewHeading(
+            item.explanation ?? item.description,
+            item.explanation ?? item.improvement,
+            variant,
+          ) ||
+            item.title?.trim() ||
+            'View the attached conversation',
+          240,
+        )}</a
+      >
+    </h2>
+  {/if}
+  {#if variant === 8}<ul class="prototype-tags" aria-label="Issue tags">
+      {#each item.tags?.length ? item.tags : prototypeTags(item.id) as tag}<li
+          class="pill"
+        >
+          {tag}
+        </li>{/each}
+    </ul>{/if}
+  {#if variant >= 6}
+    {#if item.conversation_preview?.length}<ChatEvidence
+        transcript={item.conversation_preview}
+      />
+    {:else}<p class="helper">
+        No conversation attached. Open the issue to view its evidence.
+      </p>{/if}
+  {/if}
   {#if item.status === 'deleting'}<p class="notice">Deletion pending</p>{/if}
   <div class="case-card-footer issue-summary-actions">
     {#if isAdmin}<ModerateContribution
         id={item.id}
         kind="issue"
-        excerpt={item.description}
+        excerpt={issueLabel(item)}
         onSaved={() => onChanged('Issue hidden.')}
       /><DeleteIssue
         id={item.id}
-        description={item.description}
+        description={issueLabel(item)}
         onDeleted={() => onChanged('Issue deleted.')}
       />{/if}{#if mine}<a href={'/issues/' + item.id + '/edit'}>Edit issue</a
       >{/if}
   </div>
-  {#if variant === 2 || variant === 3}<PrototypeParticipation
+  {#if variant === 2 || isPersonalPrototype(variant)}<PrototypeParticipation
       {variant}
       {item}
       isAdmin={!!isAdmin}
     />{/if}
   <div class="issue-summary-open">
-    <a class="button secondary open-issue" {href} onclick={open}>View issue</a>
+    <a class="button secondary open-issue" {href} onclick={open}
+      >View more details</a
+    >
   </div>
 </article>

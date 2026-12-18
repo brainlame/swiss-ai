@@ -38,7 +38,7 @@ test('new participant sees all six stages, selects evidence and reviews their pu
   await reachChat(page);
   await expect(tour(page).getByRole('progressbar')).toHaveAttribute(
     'max',
-    '18',
+    '19',
   );
   const viewport = page.viewportSize();
   if (viewport && viewport.width < 500) {
@@ -49,7 +49,11 @@ test('new participant sees all six stages, selects evidence and reviews their pu
   if (viewport) await page.setViewportSize(viewport);
   await send(page, 'second greeting');
   await page
-    .getByRole('button', { name: 'Submit an issue', exact: true })
+    .getByRole('button', { name: 'Continue to issue', exact: true })
+    .click();
+  await expect(tour(page)).toContainText('Your conversation is attached');
+  await page
+    .getByRole('button', { name: 'Choose messages to include', exact: true })
     .click();
   await expect(page.locator('.selection-controls')).toHaveClass(
     /tutorial-target/,
@@ -66,16 +70,14 @@ test('new participant sees all six stages, selects evidence and reviews their pu
     .locator('#description')
     .fill('A greeting received a helpful response.');
   await next(page).click();
-  await page.locator('#improvement').fill('Keep simple greetings welcoming.');
+  await page.locator('#issue-title').fill('A welcoming greeting');
   await next(page).click();
   await page.screenshot({ path: info.outputPath('tutorial-form.png') });
-  await page.locator('#description').fill('');
+  await page.locator('#issue-tags').fill('one, two, three, four');
   await page.getByRole('button', { name: 'Submit issue', exact: true }).click();
   await expect(page).toHaveURL(/\/submit/);
   await expect(tour(page)).toContainText('Submit a real issue');
-  await page
-    .locator('#description')
-    .fill('A greeting received a helpful response.');
+  await page.locator('#issue-tags').fill('greetings');
   await page.getByRole('button', { name: 'Submit issue', exact: true }).click();
   await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+$/);
   await expect(tour(page)).toContainText('Your example is shared');

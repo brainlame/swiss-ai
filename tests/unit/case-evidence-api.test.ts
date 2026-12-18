@@ -46,6 +46,27 @@ describe('case save boundaries', () => {
       expect.objectContaining({ p_transcript: transcript, p_behavior: 'bad' }),
     );
   });
+  it('accepts omitted optional text and saves bounded title/tags through the owner-bound RPC', async () => {
+    const { event, rpc } = setup({
+      description: undefined,
+      improvement: undefined,
+    });
+    expect((await POST(event)).status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith(
+      'save_issue',
+      expect.objectContaining({ p_explanation: '', p_title: '', p_tags: [] }),
+    );
+    for (const details of [
+      { title: 'x'.repeat(121) },
+      { tags: ['one', 'two', 'three', 'four'] },
+      { tags: ['Privacy', 'privacy'] },
+      { explanation: 42 },
+    ]) {
+      const invalid = setup({ explanation: '', ...details });
+      await expect(POST(invalid.event)).rejects.toMatchObject({ status: 400 });
+      expect(invalid.rpc).not.toHaveBeenCalled();
+    }
+  });
   it('rejects invalid messages, simulated replies and fields before writes', async () => {
     for (const body of [
       { transcript: [] },

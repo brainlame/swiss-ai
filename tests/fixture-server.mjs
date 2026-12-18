@@ -311,8 +311,16 @@ const server = http.createServer(async (req, res) => {
     const id = 'eeeeeeee-0000-4000-8000-000000000027';
     if (body.action === 'publish') {
       await pool.query(
-        "insert into public.cases(id,constitution_number,description,improvement,status,behavior) values($1,11,'Live overview fixture','Keep useful explanations','published','good')",
-        [id],
+        "insert into public.cases(id,constitution_number,description,improvement,status,behavior,transcript) values($1,11,'Live overview fixture','Keep useful explanations','published','good',$2)",
+        [
+          id,
+          JSON.stringify([
+            { role: 'user', text: 'Earlier question' },
+            { role: 'assistant', text: 'Earlier answer' },
+            { role: 'user', text: 'Latest question' },
+            { role: 'assistant', text: 'Latest answer' },
+          ]),
+        ],
       );
       await pool.query('insert into private.case_owners values($1,$2)', [
         id,
@@ -479,6 +487,8 @@ const server = http.createServer(async (req, res) => {
     if (path.startsWith('/rest/v1/rpc/')) {
       const name = path.split('/').pop();
       const allowed = [
+        'prototype_my_comments',
+        'prototype_evidence',
         'prototype_discussions',
         'prototype_comments',
         'issue_interests',
@@ -508,6 +518,7 @@ const server = http.createServer(async (req, res) => {
         'delete_case_comment',
         'owns_case',
         'save_case',
+        'save_issue',
         'begin_case',
         'reserve_upload',
         'commit_case',

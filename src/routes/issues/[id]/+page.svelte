@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { issueLabel } from '#lib/issue-details.js';
   import { overviewReturn } from '#lib/issue-prototypes.js';
   import ModerateContribution from '#lib/components/ModerateContribution.svelte';
   import { invalidateAll } from '$app/navigation';
@@ -63,7 +64,7 @@
         ></span
       >
     </div>
-    <h1>Issue details</h1>
+    <h1>{data.item.title?.trim() || 'Issue details'}</h1>
 
     {#if data.item.status === 'hidden'}<p class="notice">
         Hidden · Admin preview
@@ -118,12 +119,12 @@
             id={data.item.id}
             kind="issue"
             hidden={data.item.status === 'hidden'}
-            excerpt={data.item.description}
+            excerpt={issueLabel(data.item)}
             onSaved={invalidateAll}
           />
           <DeleteIssue
             id={data.item.id}
-            description={data.item.description}
+            description={issueLabel(data.item)}
             onDeleted={() => goto('/issues?deleted=1')}
           />
         {:else}<button
@@ -176,7 +177,7 @@
   aria-labelledby="delete-heading"
 >
   <h2 id="delete-heading">Delete this issue?</h2>
-  <p class="citizen-text">{data.item.description.slice(0, 200)}</p>
+  <p class="citizen-text">{issueLabel(data.item).slice(0, 200)}</p>
   <p>
     This removes your issue and all its attached evidence. This action cannot be
     undone.
