@@ -238,7 +238,7 @@ Apply the new migration, configure hosted Auth, and deploy the matching app toge
 
 Apply `supabase/migrations/20261110160000_issue_sorting.sql` to the target Supabase project before deploying this update. It adds a restricted, bounded `browse_ranked_issues` RPC and ranking invalidation triggers. No tables, Prisma models, or environment variables change.
 
-Issue lists show the preferred behavior once, without vote/comment counts, sample badges, or article numbers. Open **View issue** for evidence, voting and the shared chronological comment thread. On the issue page, others' comments sit behind a short "Judge it first" panel until the reader votes or chooses **Show the discussion**; owners and admins see them immediately, and signed-out visitors can still open them. Vote breakdowns remain hidden until the viewer votes, except for current admins. Individual voter lists remain private. Undoing a vote hides the breakdown again. Comment thumbs show each author’s current Wanted behavior / Unwanted behavior ballot; authors without a ballot show No vote. Comment alignment is not independently editable.
+Issue lists show the preferred behavior once, without vote/comment counts, sample badges, or article numbers. Open **View issue** for evidence, voting and the shared chronological comment thread. On the issue page, others' comments sit behind a short "vote to see how others judged this issue" panel until the reader votes or chooses **Show the discussion**; owners and admins see them immediately, and signed-out visitors can still open them. Vote breakdowns remain hidden until the viewer votes, except for current admins. Individual voter lists remain private. Undoing a vote hides the breakdown again. Comment thumbs show each author’s current Wanted behavior / Unwanted behavior ballot; authors without a ballot show No vote. Comment alignment is not independently editable.
 
 Sort selection is saved in the URL alongside search and topic filters. Applying changed filters starts at page one. Refreshing uses a new ranking timestamp, allowing trending order to change as issues age. Issue synthesis remains explicitly triggered and is independent of sorting.
 
@@ -385,7 +385,7 @@ The reorder requires no migration. Existing prototype migrations remain prerequi
 
 ### Issue page
 
-`/issues/[id]` leads with the contributor's classification, tags and a headline (the title, or the first sentence of the explanation), then the byline, **What happened**, the attached conversation and **Your judgment**. Others' reasoning appears after voting (see above). **Manage issue** (Edit, Delete, admin Hide) and the Charter reference move to a sticky sidebar from 1024px and stack below on phones. No migration is needed.
+`/issues/[id]` leads with the issue's topic (linking to All Issues filtered by it), the contributor's classification, a headline (the title, or the first sentence of the explanation) with its tags underneath, then the byline, **What happened**, the attached conversation and **Your judgment**. Others' reasoning appears after voting (see above). **Manage issue** (Edit, Delete, admin Hide) and the Charter reference move to a sticky sidebar from 1024px and stack below on phones. No migration is needed.
 
 ### Conversation attachment workflow
 

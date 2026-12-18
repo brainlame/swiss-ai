@@ -308,7 +308,7 @@ test('issue page keeps others’ reasoning behind a vote unless the reader opens
     'Issue details',
   );
   const gate = page.locator('.discussion-gate');
-  await expect(gate).toContainText('Judge it first.');
+  await expect(gate).toContainText('Vote to see how others judged this issue');
   await expect(page.locator('.comment-thread')).toHaveCount(0);
   await expect(page.getByLabel('Add a comment', { exact: true })).toHaveCount(
     0,
@@ -323,4 +323,30 @@ test('issue page keeps others’ reasoning behind a vote unless the reader opens
   await up.click();
   await page.reload();
   await expect(page.locator('.discussion-gate')).toBeVisible();
+});
+
+test('issue page shows its topic above the title, linking back to that filter', async ({
+  page,
+  request,
+}) => {
+  await request.post('http://127.0.0.1:54331/__test/activity', {
+    data: { action: 'topics' },
+  });
+  await page.goto('/issues/p4?topic=fixture-citations');
+  await page
+    .locator('.issue-summary')
+    .first()
+    .getByRole('link', { name: 'View more details', exact: true })
+    .click();
+  const topic = page.locator('.issue-header .issue-topic');
+  await expect(topic).toHaveText('Topic: Citation checks');
+  await expect(topic).toHaveAttribute(
+    'href',
+    '/issues/p4?topic=fixture-citations',
+  );
+  const topicBox = await topic.boundingBox();
+  const titleBox = await page.locator('.issue-header h1').boundingBox();
+  expect(topicBox!.y).toBeLessThan(titleBox!.y);
+  await page.goto('/issues/' + id);
+  await expect(page.locator('.issue-header .issue-topic')).toHaveCount(0);
 });

@@ -1,5 +1,10 @@
 import { overviewReturn } from '#lib/issue-prototypes.js';
-import { getCase, constitutions, requireUser } from '#lib/server/data.js';
+import {
+  getCase,
+  constitutions,
+  issueTopic,
+  requireUser,
+} from '#lib/server/data.js';
 import { isAdmin, deleteIssue } from '#lib/server/admin.js';
 import { discussions } from '#lib/server/discussion.js';
 import { fail, redirect } from '@sveltejs/kit';
@@ -18,6 +23,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
         ? ((await discussions(locals.supabase, [c.id]))?.[0] ?? null)
         : null,
     constitutions: await constitutions(locals.supabase),
+    topic: await issueTopic(locals.supabase, c.id),
     owns: !!owns,
     isAdmin: admin,
     cleanupWarning: url.searchParams.has('cleanup'),

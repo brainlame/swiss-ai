@@ -49,6 +49,9 @@
     "#lib/*": "./src/lib/*"
   },
   "overrides": {
+    "@vercel/analytics": {
+      "@sveltejs/kit": "$@sveltejs/kit"
+    },
     "deepmerge-ts": "^8.0.2",
     "mysql2": "^3.24.5"
   }

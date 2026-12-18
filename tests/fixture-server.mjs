@@ -567,13 +567,21 @@ const server = http.createServer(async (req, res) => {
           'cases',
           'case_screenshots',
           'case_comments',
+          'issue_topics',
+          'issue_topic_assignments',
         ].includes(table)
       )
         throw new Error('Table is private');
       let sql = 'select ' + columns + ' from public.' + table;
       const params = [];
       const conditions = [];
-      for (const key of ['id', 'case_id', 'display_order', 'status']) {
+      for (const key of [
+        'id',
+        'case_id',
+        'issue_id',
+        'display_order',
+        'status',
+      ]) {
         const v = url.searchParams.get(key);
         if (v?.startsWith('eq.')) {
           params.push(v.slice(3));
@@ -590,7 +598,11 @@ const server = http.createServer(async (req, res) => {
           ? 'number'
           : table === 'case_screenshots'
             ? 'display_order'
-            : 'created_at');
+            : table === 'issue_topics'
+              ? 'name'
+              : table === 'issue_topic_assignments'
+                ? 'issue_id'
+                : 'created_at');
       data = (await db.query(sql, params)).rows;
       if (req.headers.accept?.includes('vnd.pgrst.object'))
         data = data[0] ?? null;

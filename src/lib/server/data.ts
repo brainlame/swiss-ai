@@ -262,3 +262,23 @@ export async function issueOverview(
   const { data, error } = await db.rpc('issue_overview');
   return error ? null : data;
 }
+
+// The issue's topic category (the same topics used as All Issues filters).
+// Issues awaiting synthesis have none; a failed lookup just omits the topic.
+export async function issueTopic(
+  db: SupabaseClient,
+  id: string,
+): Promise<{ id: string; name: string } | null> {
+  const { data: assignment, error: assignmentError } = await db
+    .from('issue_topic_assignments')
+    .select('topic_id')
+    .eq('issue_id', id)
+    .maybeSingle();
+  if (assignmentError || !assignment?.topic_id) return null;
+  const { data: topic, error: topicError } = await db
+    .from('issue_topics')
+    .select('id,name')
+    .eq('id', assignment.topic_id)
+    .maybeSingle();
+  return topicError || !topic ? null : (topic as { id: string; name: string });
+}

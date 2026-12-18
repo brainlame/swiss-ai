@@ -72,10 +72,10 @@ export const prototypeOptions: readonly {
       participation: 'vote',
     }),
   },
-  { id: 5, label: 'Title only', card: card({ heading: 'title' }) },
+  { id: 5, label: 'Minimalistic', card: card({ heading: 'title' }) },
   {
     id: 6,
-    label: 'Full participation',
+    label: 'Maximalistic',
     card: card({
       heading: 'title',
       tags: true,

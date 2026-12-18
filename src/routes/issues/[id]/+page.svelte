@@ -23,6 +23,15 @@
   // Others' votes and reasoning appear after the viewer judges the issue
   // (or chooses to look). Owners and admins see the discussion immediately.
   const revealAfterVote = $derived(!data.owns && !data.isAdmin);
+  // The topic links to All Issues filtered by it, in the prototype the
+  // reader came from.
+  const topicHref = $derived(
+    (data.returnTo.startsWith('/issues')
+      ? new URL(data.returnTo, 'https://local.invalid').pathname
+      : '/issues') +
+      '?topic=' +
+      encodeURIComponent(data.topic?.id ?? ''),
+  );
   const constitution = $derived(
     data.constitutions.find((c) => c.number === data.item.constitution_number),
   );
@@ -55,6 +64,9 @@
     >
     <header class="issue-header">
       <div class="issue-labels">
+        {#if data.topic}<a class="issue-topic" href={topicHref}
+            ><span class="sr-only">Topic: </span>{data.topic.name}</a
+          >{/if}
         <span
           class="behavior-label"
           class:good={data.item.behavior === 'good'}
@@ -64,14 +76,14 @@
         >
         {#if data.item.is_sample}<span class="sample-label">Sample issue</span
           >{/if}
-        {#if data.item.tags?.length}<ul
-            class="prototype-tags"
-            aria-label="Issue tags"
-          >
-            {#each data.item.tags as tag}<li class="pill">{tag}</li>{/each}
-          </ul>{/if}
       </div>
       <h1>{heading}</h1>
+      {#if data.item.tags?.length}<ul
+          class="prototype-tags issue-tags"
+          aria-label="Issue tags"
+        >
+          {#each data.item.tags as tag}<li class="pill">{tag}</li>{/each}
+        </ul>{/if}
       <p class="detail-top issue-byline">
         <span class="profile-identity"
           ><Avatar src={data.item.avatar_url} />{data.item.author ??
