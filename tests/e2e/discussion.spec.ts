@@ -38,6 +38,9 @@ test('compact cards open public chronological discussions with bounded reply pag
     .getByRole('link', { name: 'View more details' })
     .click();
   await expect(page).toHaveURL(new RegExp('/issues/' + id + '\\?returnTo='));
+  await page
+    .getByRole('button', { name: 'Show the discussion', exact: true })
+    .click();
   await expect(page.locator('.comment-thread')).toHaveCount(2);
   await expect(page.locator('.vote-bar')).toHaveCount(0);
   const result = await (
@@ -119,7 +122,7 @@ test('comment retry preserves text and idempotency and safe content; replies sur
     .filter({ has: page.getByText(text, { exact: true }) });
   await expect(root).toBeVisible();
   await expect(
-    root.getByRole('img', { name: 'Wanted behavior', exact: true }),
+    root.getByRole('button', { name: /^Voted wanted behavior\./ }),
   ).toHaveCount(1);
   await expect(root.locator('.comment-body img')).toHaveCount(0);
   await root.getByRole('button', { name: 'Reply', exact: true }).click();
@@ -204,17 +207,17 @@ test('every own comment and reply follows the current vote without closing expan
     .locator('.discussion-comment')
     .filter({ hasText: 'My reply follows my ballot.' });
   await expect(
-    reply.getByRole('img', { name: 'Wanted behavior', exact: true }),
+    reply.getByRole('button', { name: /^Voted wanted behavior\./ }),
   ).toBeVisible();
   const ownRoot = root.locator('.discussion-comment').first();
   await page
     .getByRole('button', { name: 'Unwanted behavior', exact: true })
     .click();
   await expect(
-    ownRoot.getByRole('img', { name: 'Unwanted behavior', exact: true }),
+    ownRoot.getByRole('button', { name: /^Voted unwanted behavior\./ }),
   ).toBeVisible();
   await expect(
-    reply.getByRole('img', { name: 'Unwanted behavior', exact: true }),
+    reply.getByRole('button', { name: /^Voted unwanted behavior\./ }),
   ).toBeVisible();
   await expect(page.locator('.comment-thread')).toHaveCount(14);
   await reply.getByRole('button', { name: "About this user's vote" }).click();
@@ -233,15 +236,14 @@ test('every own comment and reply follows the current vote without closing expan
   await expect(page.locator('.vote-bar')).toHaveCount(0);
 });
 
-test('issue previews show preferred behavior once and a centered View issue action', async ({
+test('title-only previews (P5) show the title once and a centered View issue action', async ({
   page,
 }) => {
   await page.goto('/issues/p5');
   const card = page.locator('.issue-summary').first();
-  await expect(card.locator('h2')).toHaveText(
-    'Add a commitment to explain uncertainty and verification.',
-  );
+  await expect(card.locator('h2')).toHaveText('Untitled issue');
   await expect(card).not.toContainText('The chatbot admitted uncertainty');
+  await expect(card).not.toContainText('Add a commitment to explain');
   await expect(card).not.toContainText(
     /Sample issue|Article \d|\d+ votes|\d+ comments/,
   );
@@ -284,7 +286,7 @@ test('a saved ballot updates comment thumbs even when the totals refresh fails',
   await expect(page.getByRole('alert')).toContainText('Your vote was saved');
   await expect(down).toHaveAttribute('aria-pressed', 'true');
   await expect(
-    root.getByRole('img', { name: 'Unwanted behavior', exact: true }),
+    root.getByRole('button', { name: /^Voted unwanted behavior\./ }),
   ).toBeVisible();
   await expect(draft).toHaveValue('Keep my unfinished explanation.');
   await down.click();
@@ -296,4 +298,29 @@ test('a saved ballot updates comment thumbs even when the totals refresh fails',
     .click();
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(draft).toHaveValue('Keep my unfinished explanation.');
+});
+
+test('issue page keeps others’ reasoning behind a vote unless the reader opens it', async ({
+  page,
+}) => {
+  await signin(page, 'other@fixtures.invalid', '/issues/' + id);
+  await expect(page.locator('.issue-header h1')).not.toHaveText(
+    'Issue details',
+  );
+  const gate = page.locator('.discussion-gate');
+  await expect(gate).toContainText('Judge it first.');
+  await expect(page.locator('.comment-thread')).toHaveCount(0);
+  await expect(page.getByLabel('Add a comment', { exact: true })).toHaveCount(
+    0,
+  );
+  const up = page.getByRole('button', { name: 'Wanted behavior', exact: true });
+  await up.click();
+  await expect(up).toHaveAttribute('aria-pressed', 'true');
+  await expect(gate).toHaveCount(0);
+  await expect(page.locator('.comment-thread')).toHaveCount(2);
+  await expect(page.locator('.vote-bar')).toBeVisible();
+  await expect(page.getByLabel('Add a comment', { exact: true })).toBeVisible();
+  await up.click();
+  await page.reload();
+  await expect(page.locator('.discussion-gate')).toBeVisible();
 });

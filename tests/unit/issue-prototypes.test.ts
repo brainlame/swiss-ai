@@ -1,30 +1,55 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  cardFor,
+  discussionVariant,
   overviewReturn,
-  layoutFor,
-  prototypeForLayout,
+  parsePrototype,
   prototypeOptions,
   prototypeFor,
-  previewHeading,
 } from '../../src/lib/issue-prototypes';
 import { POST } from '../../src/routes/api/issues/[id]/interest/+server';
 describe('prototype context and private preference boundary', () => {
-  it('matches the requested public order with reversible layout mappings', () => {
-    expect(prototypeOptions.map((option) => option.layout)).toEqual([
-      8, 7, 3, 6, 1, 2, 5, 4,
+  it('defines six prototypes in order with the requested card contents', () => {
+    expect(prototypeOptions.map((option) => option.id)).toEqual([
+      1, 2, 3, 4, 5, 6,
     ]);
-    for (const option of prototypeOptions) {
-      expect(layoutFor(option.id)).toBe(option.layout);
-      expect(prototypeForLayout(option.layout)).toBe(option.id);
-    }
-  });
-  it('uses description for P5 with safe historical fallbacks', () => {
-    expect(previewHeading('Description', 'Preferred', 5)).toBe('Description');
-    expect(previewHeading('Description', 'Preferred', 1)).toBe('Preferred');
-    for (const value of [null, undefined, '', '   '])
-      expect(previewHeading(value, 'Preferred', 5)).toBe('Preferred');
-    const long = '<script>not trusted HTML</script>'.repeat(100);
-    expect(previewHeading(long, 'Preferred', 5)).toBe(long);
+    const shown = (id: 1 | 2 | 3 | 4 | 5 | 6) => {
+      const c = cardFor(id);
+      return [
+        c.heading,
+        c.tags && 'tags',
+        c.description && 'description',
+        c.conversation !== 'none' && 'conversation:' + c.conversation,
+        c.participation,
+      ].filter(Boolean);
+    };
+    expect(shown(1)).toEqual([
+      'title',
+      'tags',
+      'conversation:shown',
+      'personal',
+    ]);
+    expect(shown(2)).toEqual(['title', 'conversation:expanded', 'personal']);
+    expect(shown(3)).toEqual([
+      'title',
+      'description',
+      'conversation:collapsed',
+      'vote',
+    ]);
+    expect(shown(4)).toEqual(['title', 'tags', 'description', 'vote']);
+    expect(shown(5)).toEqual(['title', 'none']);
+    expect(shown(6)).toEqual(['title', 'tags', 'description', 'public']);
+    expect(prototypeOptions.map((o) => discussionVariant(o.card))).toEqual([
+      3,
+      3,
+      3,
+      3,
+      null,
+      2,
+    ]);
+    for (const value of ['0', '7', '8', '1.0', ' 1', null, 3])
+      expect(parsePrototype(value)).toBeNull();
+    expect(parsePrototype('6')).toBe(6);
   });
   it('only accepts exact local overview paths and preserves query settings', () => {
     for (const path of [
@@ -34,8 +59,6 @@ describe('prototype context and private preference boundary', () => {
       '/issues/p4',
       '/issues/p5',
       '/issues/p6',
-      '/issues/p7',
-      '/issues/p8',
       '/my-issues',
     ])
       expect(overviewReturn(path + '?q=hello&sort=discussed')).toBe(
@@ -44,6 +67,8 @@ describe('prototype context and private preference boundary', () => {
     for (const path of [
       'https://evil.test',
       '//evil.test',
+      '/issues/p7',
+      '/issues/p8',
       '/issues/p9',
       '/issues/123',
       '/issues/../settings',
@@ -54,6 +79,8 @@ describe('prototype context and private preference boundary', () => {
       expect(overviewReturn(path)).toBe('/issues');
     expect(prototypeFor('/issues/p5')).toBe(5);
     expect(prototypeFor('/issues/p6')).toBe(6);
+    expect(prototypeFor('/issues/p7')).toBe(1);
+    expect(prototypeFor('/issues/p8')).toBe(1);
   });
   it('rejects forged or unauthenticated preference mutations without database calls', async () => {
     for (const [user, origin, value, status] of [

@@ -54,3 +54,22 @@ export function issueLabel(item: {
       ?.trim() || 'Issue ' + item.id
   );
 }
+
+// The issue page headline: the saved title, otherwise the first sentence of
+// the explanation (shortened at a word boundary), otherwise a generic label.
+export function issueHeading(item: {
+  title?: string;
+  explanation?: string | null;
+  description: string;
+  improvement: string;
+}): string {
+  const title = item.title?.trim();
+  if (title) return title;
+  const text = editableExplanation(item).trim();
+  if (!text) return 'Issue details';
+  const first = (
+    /^.+?[.!?](?=\s|$)/.exec(text.split('\n')[0])?.[0] ?? text.split('\n')[0]
+  ).trim();
+  if (first.length <= 90) return first;
+  return first.slice(0, 90).replace(/\s+\S*$/, '') + '…';
+}

@@ -8,15 +8,15 @@ test.beforeEach(async ({ request }) => {
     true,
   );
 });
-test('P3 and new variants retain only own comments after submission and reload', async ({
+test('P1 and P2 retain only own comments after submission and reload', async ({
   page,
 }) => {
-  await signin(page, 'citizen@fixtures.invalid', '/issues/p3');
-  for (const v of [3, 4, 2, 1] as const) {
+  await signin(page, 'citizen@fixtures.invalid', '/issues/p2');
+  for (const v of [2, 1] as const) {
     await page.goto(prototypePath(v));
     const card = page.locator('.issue-summary').first();
     await expect(card.locator('.comment-thread')).toHaveCount(
-      7 + (v === 3 ? 0 : 1),
+      7 + (v === 2 ? 0 : 1),
     );
     await expect(card.locator('.comment-list')).not.toContainText(
       'The proposed improvement should explain',
@@ -26,7 +26,7 @@ test('P3 and new variants retain only own comments after submission and reload',
         .locator('.comment-list')
         .getByRole('button', { name: 'Reply', exact: true }),
     ).toHaveCount(0);
-    if (v === 3) {
+    if (v === 2) {
       await card
         .getByRole('button', { name: 'Unwanted behavior', exact: true })
         .click();
@@ -56,7 +56,7 @@ test('P3 and new variants retain only own comments after submission and reload',
     page.locator('.issue-summary').first().locator('.comment-list'),
   ).not.toContainText('My comment stays on the card.');
 });
-test('P1/P2/P4 show only the last attached exchange; titles and tags stay in their variants', async ({
+test('P1/P2 show only the last attached exchange; titles and tags stay in their variants', async ({
   page,
   request,
 }) => {
@@ -67,7 +67,7 @@ test('P1/P2/P4 show only the last attached exchange; titles and tags stay in the
       })
     ).ok(),
   ).toBe(true);
-  for (const v of [4, 2, 1] as const) {
+  for (const v of [2, 1] as const) {
     await page.goto(prototypePath(v) + '?q=Live%20overview');
     const card = page.locator('.issue-summary');
     await expect(card).toHaveCount(1);
@@ -76,7 +76,16 @@ test('P1/P2/P4 show only the last attached exchange; titles and tags stay in the
       'Latest answer',
     ]);
     await expect(card).not.toContainText('Earlier question');
-    await expect(card.locator('.prototype-title')).toHaveCount(v === 2 ? 1 : 0);
+    await expect(card.locator('.prototype-title')).toHaveText('Untitled issue');
+    if (v === 2) {
+      // P2's exchange is collapsible and starts open.
+      const toggle = card.locator('.exchange-toggle');
+      await expect(toggle).toHaveJSProperty('open', true);
+      await toggle.locator('summary').click();
+      await expect(toggle).toHaveJSProperty('open', false);
+      await expect(card.locator('.evidence-bubble').first()).toBeHidden();
+      await toggle.locator('summary').click();
+    }
     await expect(card.locator('.prototype-tags')).toHaveCount(0);
     expect(
       await page.evaluate(
@@ -96,12 +105,25 @@ test('P1/P2/P4 show only the last attached exchange; titles and tags stay in the
     await expect(page).toHaveURL(prototypePath(v) + '?q=Live%20overview');
   }
   await page.getByLabel('All Issues prototype').selectOption('3');
-  await expect(page.locator('.issue-summary .chat-evidence')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/issues\/p3\?/);
+  const toggle = page.locator('.issue-summary .exchange-toggle');
+  await expect(toggle).toHaveJSProperty('open', false);
+  await expect(toggle.locator('.evidence-bubble').first()).toBeHidden();
+  await toggle.getByText('Last exchange', { exact: true }).click();
+  await expect(toggle.locator('.evidence-bubble p')).toHaveText([
+    'Latest question',
+    'Latest answer',
+  ]);
+  for (const option of ['4', '5', '6']) {
+    await page.getByLabel('All Issues prototype').selectOption(option);
+    await expect(page).toHaveURL(new RegExp('/issues/p' + option + '\\?'));
+    await expect(page.locator('.issue-summary .chat-evidence')).toHaveCount(0);
+  }
 });
 test('own comment pagination and deletion never fetch other people’s replies', async ({
   page,
 }) => {
-  await signin(page, 'citizen@fixtures.invalid', '/issues/p4');
+  await signin(page, 'citizen@fixtures.invalid', '/issues/p2');
   for (let i = 0; i < 4; i++) {
     const r = await page.request.post('/api/issues/' + id + '/discussion', {
       headers: { origin: 'http://127.0.0.1:4173' },
@@ -134,7 +156,7 @@ test('own comment pagination and deletion never fetch other people’s replies',
   const r = await page.request.get(
     '/api/issues/' +
       id +
-      '/discussion?prototype=4&view=comments&parent=dddddddd-0000-4000-8000-000000000001',
+      '/discussion?prototype=2&view=comments&parent=dddddddd-0000-4000-8000-000000000001',
   );
   expect(r.status()).toBe(400);
 });

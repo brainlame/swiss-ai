@@ -22,9 +22,12 @@ describe('citizen input', () => {
       '/%2fevil.test',
       '/auth/callback',
       '/signin',
+      '/signout',
       '/\nfoo',
     ])
-      expect(safeReturn(path)).toBe('/chatbot');
+      expect(safeReturn(path)).toBe('/');
+    expect(safeReturn(null)).toBe('/');
+    expect(safeReturn('/chatbot')).toBe('/chatbot');
     expect(safeReturn('/my-cases')).toBe('/my-cases');
     expect(safeReturn('/cases/abc/edit')).toBe('/cases/abc/edit');
   });

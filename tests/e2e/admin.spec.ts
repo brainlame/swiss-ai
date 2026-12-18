@@ -104,7 +104,11 @@ test('admin confirms one card deletion, can cancel or retry, and refreshes ranki
   await openTopics(page);
   const card = page.locator('.case-card').first();
   const excerpt = await card.locator('h2 a').innerText();
-  await card.getByRole('button', { name: 'Delete issue', exact: true }).click();
+  await card.locator('.issue-menu summary').click();
+  await card
+    .locator('.issue-menu')
+    .getByRole('button', { name: 'Delete issue', exact: true })
+    .click();
   const dialog = page.getByRole('dialog', {
     name: 'Delete this issue?',
     exact: true,
@@ -116,7 +120,11 @@ test('admin confirms one card deletion, can cancel or retry, and refreshes ranki
   await expect(
     page.getByRole('button', { name: 'Unclassified: 26 issues', exact: true }),
   ).toBeVisible();
-  await card.getByRole('button', { name: 'Delete issue', exact: true }).click();
+  await card.locator('.issue-menu summary').click();
+  await card
+    .locator('.issue-menu')
+    .getByRole('button', { name: 'Delete issue', exact: true })
+    .click();
   let fail = true;
   await page.route('**/api/issues/*/delete', (route) => {
     if (fail) {
@@ -223,12 +231,18 @@ test('deletion retains search, topic and sort, resets pagination, and supports k
   await expect(page.locator('.case-card')).toHaveCount(15);
   const first = page.locator('.case-card').first();
   const target = await first.locator('h2 a').getAttribute('href');
-  const opener = first.getByRole('button', {
-    name: 'Delete issue',
-    exact: true,
-  });
-  await opener.focus();
-  await page.keyboard.press('Enter');
+  // Keyboard path: open the card menu, jump to its last item (Delete issue).
+  const summary = first.locator('.issue-menu summary');
+  const openDelete = async () => {
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('End');
+    await expect(
+      first.getByRole('button', { name: 'Delete issue', exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+  };
+  await openDelete();
   const dialog = page.getByRole('dialog', {
     name: 'Delete this issue?',
     exact: true,
@@ -237,8 +251,8 @@ test('deletion retains search, topic and sort, resets pagination, and supports k
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('.case-card')).toHaveCount(15);
-  await opener.focus();
-  await page.keyboard.press('Enter');
+  await expect(summary).toBeFocused();
+  await openDelete();
   await dialog
     .getByRole('button', { name: 'Delete issue', exact: true })
     .focus();

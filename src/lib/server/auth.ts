@@ -77,16 +77,27 @@ export async function authAction(
     email,
     options: { shouldCreateUser: true },
   });
-  if (error)
+  if (error) {
+    // Supabase's reason (rate limit, SMTP failure, blocked address…) is
+    // logged on the server; the page only shows it during local development.
+    console.error('Email code could not be sent:', {
+      status: error.status,
+      code: error.code,
+      message: error.message,
+    });
     return fail(error.status === 429 ? 429 : 400, {
       step: challenge ? 'verify' : 'email',
       email,
       resendAt: challenge?.resendAt ?? 0,
       message:
-        error.status === 429
+        (error.status === 429
           ? 'Email requests are temporarily limited. Wait a minute and retry.'
-          : 'We could not send your code. Check your email address and try again. If this continues, contact the site owner.',
+          : 'We could not send your code. Check your email address and try again. If this continues, contact the site owner.') +
+        (import.meta.env.DEV
+          ? ` [dev: ${error.status ?? '?'} ${error.code ?? ''} ${error.message}]`
+          : ''),
     });
+  }
   const resendAt = Date.now() + 60000;
   event.cookies.set(cookieName, JSON.stringify({ email, resendAt }), {
     path: '/signin',

@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
-    layoutFor,
+    cardFor,
+    myIssuesCard,
     prototypeOptions,
     type IssuePrototype,
   } from '#lib/issue-prototypes.js';
@@ -165,6 +166,7 @@
     try {
       const params = new URLSearchParams(data.query);
       if (!data.mine) params.set('prototype', String(variant));
+      else params.set('mine', 'true');
       for (const key of [
         'time',
         'cursor',
@@ -474,7 +476,8 @@
   >
     {#each items as item (item.id)}<IssueSummary
         {item}
-        variant={data.mine ? 1 : layoutFor(variant)}
+        card={data.mine ? myIssuesCard : cardFor(variant)}
+        prototype={data.mine ? null : variant}
         interest={interests[item.id] ?? null}
         onInterest={(value) => {
           interests = { ...interests, [item.id]: value };

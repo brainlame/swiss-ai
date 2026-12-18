@@ -7,7 +7,7 @@
 | `/issues/p2` | Conversation and a hardcoded title                |
 | `/issues`    | Conversation and one to three hardcoded tags      |
 
-All eight routes are available in the shared prototype selector. Search, topics, sorting, pagination, account permissions and canonical detail pages are shared. Return-location validation includes the three new routes. No new issue-form fields or AI calls were added.
+All seven routes are available in the shared prototype selector. Search, topics, sorting, pagination, account permissions and canonical detail pages are shared. Return-location validation includes the three new routes. No new issue-form fields or AI calls were added.
 
 ## Personal comments
 

@@ -67,4 +67,6 @@ export type CaseSummary = Pick<
   discussion: import('#lib/discussion.js').Discussion | null;
   conversation_preview?: import('#lib/chat-evidence.js').Transcript;
   upvotes?: number;
+  // Whether the signed-in viewer owns this issue (enables Edit/Delete in the card menu).
+  owned?: boolean;
 };

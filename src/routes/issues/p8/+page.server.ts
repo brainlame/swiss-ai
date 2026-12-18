@@ -1,4 +1,3 @@
-import { loadOverview } from '#lib/server/issue-overview-load.js';
+import { redirectRetiredPrototype } from '#lib/server/retired-prototype.js';
 import type { PageServerLoad } from './$types';
-export const load = (event: Parameters<PageServerLoad>[0]) =>
-  loadOverview(event);
+export const load: PageServerLoad = ({ url }) => redirectRetiredPrototype(url);

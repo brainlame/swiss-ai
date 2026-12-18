@@ -112,6 +112,6 @@ export const tutorialSteps = {
     number: 6,
     title: 'Explain your view',
     target: '[data-tour="comment-guidance"]',
-    text: 'Why did you judge this response this way? What would you prefer the AI to do instead? The thumb beside each comment shows its author’s current vote. Comments are public, real contributions; you can skip writing one.',
+    text: 'After you vote, explain why you judged the response this way and what you would prefer the AI to do instead. Others’ reasoning appears once you have voted; the green or red info button beside each comment shows its author’s current vote. Comments are public, real contributions; you can skip writing one.',
   },
 } as const;

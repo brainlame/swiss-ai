@@ -1,4 +1,5 @@
 <script lang="ts">
+  // The info button's colour (green/red) shows the commenter's vote.
   import type { Vote } from '#lib/discussion.js';
   let { vote }: { vote: Vote } = $props();
   let open = $state(false);
@@ -17,24 +18,15 @@
   class:wanted={vote === 1}
   class:unwanted={vote === -1}
 >
-  {#if vote}<svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.8"
-      aria-label={vote === 1 ? 'Wanted behavior' : 'Unwanted behavior'}
-      role="img"
-      ><path
-        transform={vote === -1 ? 'rotate(180 12 12)' : undefined}
-        d="M7 10v11H3V10h4Zm0 10h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 10h-5l.8-4.3A2.3 2.3 0 0 0 12.5 3L7 10"
-      /></svg
-    >{:else}<span class="vote-neutral">No vote</span>{/if}
+  {#if !vote}<span class="vote-neutral">No vote</span>{/if}
   <button
     type="button"
     class="alignment-info"
-    aria-label="About this user's vote"
+    aria-label={(vote === 1
+      ? 'Voted wanted behavior. '
+      : vote === -1
+        ? 'Voted unwanted behavior. '
+        : '') + "About this user's vote"}
     aria-expanded={open}
     aria-controls={id}
     onclick={() => (open = !open)}

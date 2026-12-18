@@ -1,4 +1,8 @@
-import { layoutFor, type IssuePrototype } from '#lib/issue-prototypes.js';
+import {
+  cardFor,
+  discussionVariant,
+  parsePrototype,
+} from '#lib/issue-prototypes.js';
 import { writeFailure } from '#lib/server/write-errors.js';
 import { avatarUrls } from '#lib/server/profiles.js';
 import { error, json } from '@sveltejs/kit';
@@ -8,18 +12,18 @@ import {
   validateComment,
   validateVote,
 } from '#lib/discussion.js';
-import { discussions } from '#lib/server/discussion.js';
+import { cardVoteTotals, discussions } from '#lib/server/discussion.js';
 const checkedId = (id: string) => {
   if (!UUID.test(id)) error(404, 'Issue not found.');
 };
 export const GET = async ({ params, url, locals }) => {
   checkedId(params.id);
-  const publicPrototype = url.searchParams.get('prototype');
-  const prototype =
-    publicPrototype && /^[1-8]$/.test(publicPrototype)
-      ? String(layoutFor(Number(publicPrototype) as IssuePrototype))
-      : null;
-  if (['2', '3', '6', '7', '8'].includes(prototype ?? '')) {
+  const publicPrototype = parsePrototype(url.searchParams.get('prototype'));
+  const variant = publicPrototype
+    ? discussionVariant(cardFor(publicPrototype))
+    : null;
+  const prototype = variant ? String(variant) : null;
+  if (prototype) {
     if (url.searchParams.get('view') === 'comments') {
       const parent = url.searchParams.get('parent'),
         time = url.searchParams.get('time'),
@@ -65,7 +69,12 @@ export const GET = async ({ params, url, locals }) => {
     });
     if (result.error) error(503, 'Participation could not load. Please retry.');
     if (!result.data?.[0]) error(404, 'Issue unavailable.');
-    return json(await avatarUrls(locals.supabase, result.data[0]));
+    const [summary] = await cardVoteTotals(
+      locals.supabase,
+      result.data,
+      variant!,
+    );
+    return json(await avatarUrls(locals.supabase, summary));
   }
   if (url.searchParams.get('view') !== 'comments') {
     const data = await discussions(locals.supabase, [params.id]);

@@ -238,7 +238,7 @@ Apply the new migration, configure hosted Auth, and deploy the matching app toge
 
 Apply `supabase/migrations/20261110160000_issue_sorting.sql` to the target Supabase project before deploying this update. It adds a restricted, bounded `browse_ranked_issues` RPC and ranking invalidation triggers. No tables, Prisma models, or environment variables change.
 
-Issue lists show the preferred behavior once, without vote/comment counts, sample badges, or article numbers. Open **View issue** for evidence, voting and the shared chronological comment thread. Comments are visible immediately, including for signed-out visitors. Vote breakdowns remain hidden until the viewer votes, except for current admins. Individual voter lists remain private. Undoing a vote hides the breakdown again. Comment thumbs show each author’s current Wanted behavior / Unwanted behavior ballot; authors without a ballot show No vote. Comment alignment is not independently editable.
+Issue lists show the preferred behavior once, without vote/comment counts, sample badges, or article numbers. Open **View issue** for evidence, voting and the shared chronological comment thread. On the issue page, others' comments sit behind a short "Judge it first" panel until the reader votes or chooses **Show the discussion**; owners and admins see them immediately, and signed-out visitors can still open them. Vote breakdowns remain hidden until the viewer votes, except for current admins. Individual voter lists remain private. Undoing a vote hides the breakdown again. Comment thumbs show each author’s current Wanted behavior / Unwanted behavior ballot; authors without a ballot show No vote. Comment alignment is not independently editable.
 
 Sort selection is saved in the URL alongside search and topic filters. Applying changed filters starts at page one. Refreshing uses a new ranking timestamp, allowing trending order to change as issues age. Issue synthesis remains explicitly triggered and is independent of sorting.
 
@@ -368,16 +368,24 @@ The topic disclosure remembers only its open/closed UI preference in this browse
 
 The selector and URLs use this order:
 
-1. `/issues` — tags and attached conversation.
-2. `/issues/p2` — title and attached conversation.
-3. `/issues/p3` — vote then comment, retaining personal comments.
-4. `/issues/p4` — attached conversation.
-5. `/issues/p5` — minimalist.
-6. `/issues/p6` — full participation with public aggregate counts and shared comments.
-7. `/issues/p7` — description heading.
-8. `/issues/p8` — Interested / Not interested preferences.
+1. `/issues` — title, tags and the last attached exchange; vote, then the viewer's own comments.
+2. `/issues/p2` — title and a collapsible last exchange (starts open); vote, then the viewer's own comments.
+3. `/issues/p3` — title, description, a collapsible last exchange (starts closed) and vote. No comments.
+4. `/issues/p4` — title, tags, description and vote. No conversation or comments.
+5. `/issues/p5` — title only.
+6. `/issues/p6` — title, tags, description, vote and the shared comment thread; totals appear after voting.
+
+Each prototype is one `IssueCard` entry in `prototypeOptions` (`src/lib/issue-prototypes.ts`): heading (title or none), tags, description, conversation, and participation (`none`, `vote`, `personal` or `public`). A new prototype is normally a new entry plus a `src/routes/issues/pN/` route; the server loads only what the card needs. "Description" is the issue's explanation ("What happened, and what would you prefer?"), falling back to the legacy description and preferred behavior. Missing titles show "Untitled issue". The former description-heading prototype (P7) and Interested / Not interested prototype (P8) are retired; `/issues/p7` and `/issues/p8` redirect to `/issues` with their search, topic and sort.
+
+Every card, in every prototype, has a **•••** menu. It holds the private **Interested / Not interested** preference (formerly Prototype 8, now retired) and, when the viewer may manage the issue, **Edit issue** (owner) and **Delete issue** (owner or admin). Edit and Delete no longer appear as separate card buttons; admin **Hide** stays in the card footer. My Issues cards use the same menu with only Edit and Delete. Ownership uses the existing `owns_case` check for the visible page, and owner deletion uses the existing guarded delete RPCs, so this change needs no migration.
+
+On every card, vote totals stay hidden until the viewer votes (P6's shared-thread totals are removed server-side for viewers without a ballot). P2's last exchange sits in a toggle that starts open; P3's starts closed. P5 has no voting on the card. Comment authors' votes appear only as the green (wanted) or red (unwanted) info button; the thumb icons were removed. No migration is needed.
 
 The reorder requires no migration. Existing prototype migrations remain prerequisites for their features. All variants share issues, votes, canonical detail pages and normal account permissions. [Implementation and return-navigation notes](docs/review/issue-prototypes.md).
+
+### Issue page
+
+`/issues/[id]` leads with the contributor's classification, tags and a headline (the title, or the first sentence of the explanation), then the byline, **What happened**, the attached conversation and **Your judgment**. Others' reasoning appears after voting (see above). **Manage issue** (Edit, Delete, admin Hide) and the Charter reference move to a sticky sidebar from 1024px and stack below on phones. No migration is needed.
 
 ### Conversation attachment workflow
 

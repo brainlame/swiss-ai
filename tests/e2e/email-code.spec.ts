@@ -23,7 +23,7 @@ test('email codes: existing and new accounts, leading zero, verified session, si
   }
   for (const path of ['/signup', '/reset-password', '/forgot-password']) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/signin\?next=%2Fchatbot$/);
+    await expect(page).toHaveURL(/\/signin\?next=%2F$/);
     await expect(page.locator('input[type=password]')).toHaveCount(0);
   }
   await page.screenshot({
@@ -76,5 +76,25 @@ test('email codes: incorrect/expired codes, resend cooldown, changing email, del
   await page
     .getByRole('button', { name: 'Verify and continue', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/chatbot$/);
+  // An unsafe return address falls back to the home page.
+  await expect(page).toHaveURL(/127\.0\.0\.1:4173\/$/);
+});
+
+test('the header Sign in link returns to the page it was used from', async ({
+  page,
+}) => {
+  await page.goto('/issues/p3?sort=discussed');
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(
+    '/signin?next=' + encodeURIComponent('/issues/p3?sort=discussed'),
+  );
+  await page.getByLabel('Email address').fill('citizen@fixtures.invalid');
+  await page
+    .getByRole('button', { name: 'Send verification code', exact: true })
+    .click();
+  await page.getByLabel('Verification code').fill('012345');
+  await page
+    .getByRole('button', { name: 'Verify and continue', exact: true })
+    .click();
+  await expect(page).toHaveURL('/issues/p3?sort=discussed');
 });

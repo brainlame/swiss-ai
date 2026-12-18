@@ -1,22 +1,23 @@
 export const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Where to go after signing in. Unknown or unsafe destinations go home.
 export function safeReturn(value: string | null): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//'))
-    return '/chatbot';
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/';
   try {
     const decoded = decodeURIComponent(value);
     if (/[\\\u0000-\u001f]/.test(decoded) || decoded.startsWith('//'))
-      return '/chatbot';
+      return '/';
     const target = new URL(value, 'https://return.invalid');
     if (
       target.origin !== 'https://return.invalid' ||
       target.pathname.startsWith('/auth') ||
-      target.pathname.startsWith('/signin')
+      target.pathname.startsWith('/signin') ||
+      target.pathname.startsWith('/signout')
     )
-      return '/chatbot';
+      return '/';
     return target.pathname + target.search;
   } catch {
-    return '/chatbot';
+    return '/';
   }
 }
 export function validateText(

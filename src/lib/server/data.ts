@@ -2,7 +2,14 @@ import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { avatarUrls } from '#lib/server/profiles.js';
 import { isAdmin } from '#lib/server/admin.js';
-import { prototypeFor, layoutFor } from '#lib/issue-prototypes.js';
+import {
+  cardFor,
+  discussionVariant,
+  myIssuesCard,
+  parsePrototype,
+  prototypeFor,
+} from '#lib/issue-prototypes.js';
+import { cardVoteTotals } from '#lib/server/discussion.js';
 import { browseParams, rankedParams, UUID } from '#lib/validation.js';
 import type { CaseRecord, CaseSummary, Screenshot } from '#lib/types.js';
 export function requireUser(event: Pick<RequestEvent, 'locals' | 'url'>) {
@@ -76,7 +83,12 @@ async function readIssueFields<T extends { error: { code: string } | null }>(
     : result;
 }
 
-export async function browse(db: SupabaseClient, url: URL, mine = false) {
+export async function browse(
+  db: SupabaseClient,
+  url: URL,
+  mine = false,
+  signedIn = mine,
+) {
   let rows: Omit<CaseSummary, 'screenshots' | 'discussion'>[];
   let revision: string | null = null;
   let topics: { id: string; name: string }[] = [];
@@ -117,18 +129,16 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
   const last = visible.at(-1);
   const variant = mine
     ? 1
-    : prototypeFor(
-        url.searchParams.get('prototype')
-          ? '/issues/p' + url.searchParams.get('prototype')
-          : url.pathname,
-      );
-  const layout = mine ? 1 : layoutFor(variant);
+    : (parsePrototype(url.searchParams.get('prototype')) ??
+      prototypeFor(url.pathname));
+  const card = mine ? myIssuesCard : cardFor(variant);
+  const participation = discussionVariant(card);
   let summaries: import('#lib/discussion.js').Discussion[] = [];
   let interests: Record<string, string> = {};
-  if ([2, 3, 6, 7, 8].includes(layout)) {
+  if (participation) {
     const result = await db.rpc('prototype_discussions', {
       p_cases: visible.map((r) => r.id),
-      p_variant: layout,
+      p_variant: participation,
     });
     if (result.error)
       error(
@@ -136,24 +146,28 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
         'Participation could not load. Apply the prototype migration and retry.',
       );
     summaries = await avatarUrls(db, result.data);
+    summaries = await cardVoteTotals(db, summaries, participation);
   }
-  if (layout === 4) {
-    const result = await db.rpc('issue_interests', {
-      p_cases: visible.map((r) => r.id),
-    });
-    if (result.error)
-      error(
-        503,
-        'Preferences could not load. Apply the prototype migration and retry.',
-      );
-    interests = result.data;
+  // Every All Issues card has the private Interested / Not interested menu.
+  // A failed lookup leaves the menu unselected rather than blocking the list.
+  // Ownership (for Edit/Delete in that menu) uses the existing owns_case
+  // check for the ten visible issues; My Issues rows are always the viewer's.
+  let owned = new Set<string>(mine ? visible.map((r) => r.id) : []);
+  if (!mine && signedIn && visible.length) {
+    const ids = visible.map((r) => r.id);
+    const [interestResult, ownership] = await Promise.all([
+      db.rpc('issue_interests', { p_cases: ids }),
+      Promise.all(ids.map((id) => db.rpc('owns_case', { p_id: id }))),
+    ]);
+    if (!interestResult.error) interests = interestResult.data ?? {};
+    owned = new Set(ids.filter((_, i) => ownership[i].data === true));
   }
 
   let evidence: {
     case_id: string;
     transcript: import('#lib/chat-evidence.js').Transcript;
   }[] = [];
-  if (layout >= 6) {
+  if (card.conversation !== 'none') {
     const result = await db.rpc('prototype_evidence', {
       p_cases: visible.map((row) => row.id),
     });
@@ -169,13 +183,14 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
       db,
       visible.map((row) => ({
         ...row,
-        ...(layout >= 6
+        ...(card.conversation !== 'none'
           ? {
               conversation_preview:
                 evidence.find((e) => e.case_id === row.id)?.transcript ?? [],
             }
           : {}),
         discussion: summaries?.find((s) => s.case_id === row.id) ?? null,
+        owned: owned.has(row.id),
       })),
     ),
     variant,

@@ -28,3 +28,54 @@ export async function discussions(
     }),
   );
 }
+
+// Personal prototypes (P1–P4) hide vote totals until the viewer votes. Once
+// they have voted, show the same canonical totals as the issue detail page.
+// One batched lookup; on failure the cards keep their hidden totals.
+export async function withVoterTotals(
+  db: SupabaseClient,
+  items: Discussion[],
+): Promise<Discussion[]> {
+  const voted = items.filter((item) => item?.my_vote);
+  if (!voted.length) return items;
+  const { data, error } = await db.rpc('case_discussions', {
+    p_cases: voted.map((item) => item.case_id),
+  });
+  if (error || !Array.isArray(data)) return items;
+  const totals = new Map((data as Discussion[]).map((d) => [d.case_id, d]));
+  return items.map((item) => {
+    const canonical = item?.my_vote ? totals.get(item.case_id) : undefined;
+    if (!canonical?.can_view_results) return item;
+    return {
+      ...item,
+      upvotes: canonical.upvotes,
+      downvotes: canonical.downvotes,
+      total_votes:
+        canonical.total_votes ?? canonical.upvotes + canonical.downvotes,
+      can_view_results: true,
+    };
+  });
+}
+
+// All Issues cards hide vote totals until the viewer has voted. Shared-thread
+// cards (SQL variant 2) receive public totals, so they are removed here for
+// viewers without a ballot; personal cards (variant 3) receive none, so voters
+// get the canonical totals added.
+export async function cardVoteTotals(
+  db: SupabaseClient,
+  items: Discussion[],
+  variant: 2 | 3,
+): Promise<Discussion[]> {
+  if (variant === 3) return withVoterTotals(db, items);
+  return items.map((item) =>
+    item && !item.my_vote
+      ? {
+          ...item,
+          upvotes: 0,
+          downvotes: 0,
+          total_votes: 0,
+          can_view_results: false,
+        }
+      : item,
+  );
+}

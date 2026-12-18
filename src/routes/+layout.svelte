@@ -164,7 +164,14 @@
             stroke-width="1.7"><path d="m4 6 4 4 4-4" /></svg
           ></button
         >
-      {:else}<a class="account-button" href="/signin">Sign in</a>{/if}
+      {:else}<a
+          class="account-button"
+          href={page.url.pathname.startsWith('/signin')
+            ? page.url.pathname + page.url.search
+            : '/signin?next=' +
+              encodeURIComponent(page.url.pathname + page.url.search)}
+          >Sign in</a
+        >{/if}
     </div>
     {#if account && data.signedIn}<div
         id="account-menu"

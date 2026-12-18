@@ -5,7 +5,7 @@ export async function loadOverview({
   url,
 }: Pick<RequestEvent, 'locals' | 'url'>) {
   const [feed, principles, overview] = await Promise.all([
-    browse(locals.supabase, url),
+    browse(locals.supabase, url, false, !!locals.user),
     constitutions(locals.supabase),
     issueOverview(locals.supabase),
   ]);

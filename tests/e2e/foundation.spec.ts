@@ -23,9 +23,7 @@ test('compact summaries preserve search, sorting, loaded pages and scroll throug
   await target.click();
   await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+\?returnTo=/);
   await expect(
-    page.getByRole('heading', {
-      name: 'What happened and what the contributor would prefer',
-    }),
+    page.getByRole('heading', { name: 'What happened', exact: true }),
   ).toBeVisible();
   await page
     .getByRole('link', { name: 'All Issues', exact: true })
@@ -139,6 +137,12 @@ test('comments are immediately public with persistent guidance and vote-linked a
   page,
 }, info) => {
   await page.goto('/issues/' + id);
+  // Signed-out readers see the "vote first" panel and can open the discussion.
+  await expect(page.locator('.discussion-gate')).toBeVisible();
+  await expect(page.locator('.comment-thread')).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Show the discussion', exact: true })
+    .click();
   await expect(page.locator('.comment-thread')).toHaveCount(2);
   await expect(page.locator('.vote-bar')).toHaveCount(0);
   expect(
@@ -167,7 +171,7 @@ test('comments are immediately public with persistent guidance and vote-linked a
     .getByRole('button', { name: 'Wanted behavior', exact: true })
     .click();
   await expect(
-    comment.getByRole('img', { name: 'Wanted behavior', exact: true }),
+    comment.getByRole('button', { name: /^Voted wanted behavior\./ }),
   ).toBeVisible();
   await page
     .locator('.detail-discussion-section')

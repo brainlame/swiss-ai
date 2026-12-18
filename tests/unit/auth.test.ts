@@ -66,7 +66,7 @@ describe('email code authentication and access', () => {
     });
     await expect(authAction(e, 'verify')).rejects.toMatchObject({
       status: 303,
-      location: '/chatbot',
+      location: '/',
     });
     expect(e.locals.supabase.auth.verifyOtp).toHaveBeenCalledWith({
       email: 'citizen@example.test',
