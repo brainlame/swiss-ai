@@ -38,17 +38,7 @@ export function editableExplanation(item: {
   description: string;
   improvement: string;
 }): string {
-  return (
-    item.explanation ??
-    [
-      item.description.trim(),
-      item.improvement.trim()
-        ? 'What I would prefer:\n' + item.improvement.trim()
-        : '',
-    ]
-      .filter(Boolean)
-      .join('\n\n')
-  );
+  return item.explanation ?? item.description + '\n' + item.improvement;
 }
 
 export function issueLabel(item: {

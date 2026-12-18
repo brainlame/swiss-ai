@@ -44,7 +44,7 @@ it('rejects malformed, duplicate and oversized optional fields', () => {
 it('combines historical content without silently reviving explicitly cleared content', () => {
   expect(
     editableExplanation({ description: 'Before', improvement: 'After' }),
-  ).toBe('Before\n\nWhat I would prefer:\nAfter');
+  ).toBe('Before\nAfter');
   expect(
     editableExplanation({
       description: 'Before',
@@ -60,4 +60,23 @@ it('retains both historical text limits when combining an older submission', () 
     improvement: 'p'.repeat(10000),
   });
   expect(() => validateIssueDetails(combined)).not.toThrow();
+});
+
+it('combines historical fields with exactly one separator without altering the source text', () => {
+  expect(
+    editableExplanation({
+      description: ' Description ',
+      improvement: ' Preferred\nbehavior ',
+    }),
+  ).toBe(' Description \n Preferred\nbehavior ');
+  expect(
+    editableExplanation({ description: '', improvement: 'Preference' }),
+  ).toBe('\nPreference');
+  expect(
+    editableExplanation({
+      description: 'Old',
+      improvement: 'Old preference',
+      explanation: 'New combined',
+    }),
+  ).toBe('New combined');
 });

@@ -77,15 +77,7 @@ test('P1/P2/P4 show only the last attached exchange; titles and tags stay in the
     ]);
     await expect(card).not.toContainText('Earlier question');
     await expect(card.locator('.prototype-title')).toHaveCount(v === 2 ? 1 : 0);
-    await expect(card.locator('.prototype-tags')).toHaveCount(v === 1 ? 1 : 0);
-    if (v === 1) {
-      expect(
-        await card.locator('.prototype-tags li').count(),
-      ).toBeGreaterThanOrEqual(1);
-      expect(
-        await card.locator('.prototype-tags li').count(),
-      ).toBeLessThanOrEqual(3);
-    }
+    await expect(card.locator('.prototype-tags')).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

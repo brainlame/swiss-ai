@@ -23,7 +23,9 @@ test('compact summaries preserve search, sorting, loaded pages and scroll throug
   await target.click();
   await expect(page).toHaveURL(/\/issues\/[a-f0-9-]+\?returnTo=/);
   await expect(
-    page.getByRole('heading', { name: 'Contributor’s description' }),
+    page.getByRole('heading', {
+      name: 'What happened and what the contributor would prefer',
+    }),
   ).toBeVisible();
   await page
     .getByRole('link', { name: 'All Issues', exact: true })

@@ -49,6 +49,17 @@ test('all optional details can be omitted and metadata edits persist safely', as
   await expect(page.getByRole('list', { name: 'Issue tags' })).toContainText(
     'Privacy',
   );
+  await page.goto('/issues?q=' + encodeURIComponent('My title <script>'));
+  await expect(page.locator('.issue-summary')).toHaveCount(1);
+  await expect(page.locator('.issue-summary .prototype-tags li')).toHaveText([
+    'Privacy',
+    'everyday help',
+  ]);
+  await page.goto('/issues/p2?q=' + encodeURIComponent('My title <script>'));
+  await expect(page.locator('.issue-summary .prototype-title')).toHaveText(
+    'My title <script>',
+  );
+  await page.goto(detail);
   await page.reload();
   await page.getByRole('link', { name: 'Edit issue', exact: true }).click();
   await expect(page.locator('#issue-title')).toHaveValue('My title <script>');
@@ -63,6 +74,19 @@ test('all optional details can be omitted and metadata edits persist safely', as
     'Issue details',
   );
   await expect(page.getByRole('list', { name: 'Issue tags' })).toHaveCount(0);
+  await page.goto('/issues/p2');
+  const ownCard = page.locator('.issue-summary').filter({
+    has: page.locator('a[href*="' + new URL(detail).pathname + '"]'),
+  });
+  await expect(ownCard.locator('.prototype-title')).toHaveText(
+    'Untitled issue',
+  );
+  await page.goto('/issues');
+  const tagCard = page.locator('.issue-summary').filter({
+    has: page.locator('a[href*="' + new URL(detail).pathname + '"]'),
+  });
+  await expect(tagCard.locator('.prototype-tags')).toHaveCount(0);
+  await page.goto(detail);
   await page.getByRole('button', { name: 'Delete issue', exact: true }).click();
   const confirmation = page.getByRole('dialog', { name: 'Delete this issue?' });
   await expect(confirmation).toContainText(

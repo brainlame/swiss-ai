@@ -1,7 +1,6 @@
 <script lang="ts">
   import { issueLabel } from '#lib/issue-details.js';
   import ChatEvidence from '#lib/components/ChatEvidence.svelte';
-  import { prototypeTitle, prototypeTags } from '#lib/prototype-editorial.js';
   import PrototypeParticipation from '#lib/components/PrototypeParticipation.svelte';
   import InterestMenu from '#lib/components/InterestMenu.svelte';
   import {
@@ -76,9 +75,7 @@
   </p> -->
   {#if variant === 7}
     <h2 class="prototype-title">
-      <a {href} onclick={open}
-        >{item.title?.trim() || prototypeTitle(item.id)}</a
-      >
+      <a {href} onclick={open}>{item.title?.trim() || 'Untitled issue'}</a>
     </h2>
   {:else if variant < 6}
     <h2>
@@ -96,10 +93,11 @@
       >
     </h2>
   {/if}
-  {#if variant === 8}<ul class="prototype-tags" aria-label="Issue tags">
-      {#each item.tags?.length ? item.tags : prototypeTags(item.id) as tag}<li
-          class="pill"
-        >
+  {#if variant === 8 && item.tags?.length}<ul
+      class="prototype-tags"
+      aria-label="Issue tags"
+    >
+      {#each item.tags as tag}<li class="pill">
           {tag}
         </li>{/each}
     </ul>{/if}
