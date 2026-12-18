@@ -6,6 +6,5 @@
 <svelte:head><title>Submit an issue · Swiss AI</title></svelte:head>
 <div class="page-heading form-page-heading narrow">
   <h1>Submit an issue</h1>
-  <p>Share what happened and what could improve.</p>
 </div>
 <div class="narrow"><CaseForm /></div>

@@ -212,8 +212,7 @@
           ></label
         >
         <p class="helper" id="description-help">
-          Explain what stood out and how you would like the AI to respond
-          instead—or what it should keep doing.
+          What should the AI keep doing or change?
         </p>
         <textarea
           id="description"
@@ -222,16 +221,12 @@
           rows="5"
           disabled={busy}
           aria-describedby="description-help"
-          placeholder="What happened? What would you want the AI to do?"
-        ></textarea>
+          placeholder="Share your perspective…"></textarea>
       </div>
       <div class="field-body">
         <label for="issue-tags">Tags <span class="helper">Optional</span></label
         >
-        <p class="helper" id="tags-help">
-          Up to 3 tags, separated by commas. For example: privacy, everyday
-          help.
-        </p>
+        <p class="helper" id="tags-help">Up to 3 tags, separated by commas.</p>
         <input
           id="issue-tags"
           bind:value={tags}

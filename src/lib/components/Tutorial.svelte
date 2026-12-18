@@ -75,7 +75,10 @@
 
   function advance(value: Step) {
     step = value;
-    void tick().then(() => title?.focus({ preventScroll: true }));
+    void tick().then(() => {
+      if (bubble) bubble.scrollTop = 0;
+      title?.focus({ preventScroll: true });
+    });
   }
   async function goHome(value: Step) {
     if (page.url.pathname !== '/') await goto('/');
@@ -143,25 +146,25 @@
     const width = viewport?.width ?? window.innerWidth;
     const height = viewport?.height ?? window.innerHeight;
     const padding = 12;
-    const maxHeight = Math.max(100, height - padding * 2);
-    const { width: w, height: measuredHeight } = bubble.getBoundingClientRect();
-    const h = Math.min(measuredHeight, maxHeight);
+    const { width: w } = bubble.getBoundingClientRect();
+    // Measure the full contents even when a short viewport has capped the bubble.
+    const naturalHeight =
+      bubble.scrollHeight + bubble.offsetHeight - bubble.clientHeight;
     const rect = target?.getBoundingClientRect();
     const bottom = top + height - padding;
+    const above = rect ? rect.top - top - 2 * padding : 0;
+    const below = rect ? bottom - rect.bottom - padding : 0;
+    const useAbove =
+      step === 'reference' || (below < naturalHeight && above > below);
+    const available = rect ? (useAbove ? above : below) : height - 2 * padding;
+    const maxHeight = Math.max(80, Math.min(height - 2 * padding, available));
+    const h = Math.min(naturalHeight, maxHeight);
     const maxTop = Math.max(top + padding, bottom - h);
-    const center = top + (height - h) / 2;
-    const below = rect ? rect.bottom + padding : center;
-    const above = rect ? rect.top - h - padding : center;
-    const y =
-      step === 'reference'
-        ? above
-        : below <= maxTop
-          ? below
-          : above >= top + padding
-            ? above
-            : rect && rect.top - top > bottom - rect.bottom
-              ? top + padding
-              : maxTop;
+    const y = !rect
+      ? top + (height - h) / 2
+      : useAbove
+        ? rect.top - h - padding
+        : rect.bottom + padding;
     position = {
       maxHeight,
       left: Math.max(
@@ -325,12 +328,12 @@
     overscroll-behavior: contain;
     z-index: 80;
     width: min(22rem, calc(100% - 24px));
-    padding: 12px 14px;
+    padding: 12px 18px 16px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 18px;
     background: var(--surface);
     color: var(--text);
-    box-shadow: 0 6px 24px #0004;
+    box-shadow: 0 10px 42px #081f4840;
     font-size: 0.875rem;
   }
   .tutorial-top,
@@ -342,6 +345,10 @@
   }
   .tutorial-top {
     justify-content: space-between;
+  }
+  .tutorial-top {
+    color: var(--accent);
+    font-weight: 600;
   }
   .tutorial-progress-bar {
     display: block;
@@ -367,18 +374,18 @@
     border-radius: 999px;
   }
   .tutorial-bubble h2 {
-    margin: 2px 0 4px;
-    font-size: 1rem;
+    margin: 6px 0;
+    font-size: 1.125rem;
   }
   .tutorial-bubble p {
-    margin: 0 0 6px;
+    margin: 0 0 12px;
     line-height: 1.4;
   }
   .tutorial-bubble button {
-    min-height: 36px;
+    min-height: 44px;
   }
   .tutorial-bubble .button {
-    padding: 5px 12px;
+    padding: 8px 18px;
   }
   .tutorial-focus:not(:focus-visible) {
     position: absolute;
@@ -386,6 +393,21 @@
     width: 1px;
     height: 1px;
     overflow: hidden;
+  }
+  @media (max-height: 480px) {
+    .tutorial-bubble {
+      padding: 4px 12px 8px;
+    }
+    .tutorial-progress-bar {
+      margin: 0 0 6px;
+      height: 4px;
+    }
+    .tutorial-bubble p {
+      margin: 0 0 6px;
+    }
+    .tutorial-bubble h2 {
+      font-size: 1rem;
+    }
   }
   :global(.tutorial-target) {
     outline: 3px solid var(--accent) !important;

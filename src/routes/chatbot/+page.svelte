@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LineIcon from '#lib/components/LineIcon.svelte';
   import { newId } from '#lib/id.js';
   import { onMount, tick } from 'svelte';
   import { beforeNavigate, goto } from '$app/navigation';
@@ -249,12 +250,13 @@
   aria-labelledby="chatbot-title"
 >
   <div class="chatbot-heading">
-    <div class="chatbot-title-row">
+    <div class="chatbot-title-row" class:hasMessages={messages.length > 0}>
       <h1 id="chatbot-title">Chatbot</h1>
       <button
         class="button secondary hints-button"
         disabled={!ready}
-        onclick={() => hintsDialog.showModal()}>Hints</button
+        onclick={() => hintsDialog.showModal()}
+        ><LineIcon name="hint" size={18} />Hints</button
       >
       <button
         class="button submit-conversation"
@@ -270,11 +272,9 @@
       >
         Your selection was cleared. Start a chat to submit an issue.
       </p>{/if}
-    <p id="chatbot-introduction">
-      Try asking the chatbot something you think it might not be able to respond
-      to appropriately. Notice a particularly helpful or unhelpful response?
-      Select “Continue to issue” to open the form with your conversation
-      attached.
+    <p id="chatbot-introduction" class="sr-only">
+      Try asking the chatbot a question. Use Continue to issue to share a
+      response.
     </p>
   </div>
 
@@ -353,8 +353,12 @@
   >
     {#if messages.length === 0}
       <div class="chat-empty">
+        <div class="chat-symbol"><LineIcon name="chat" size={36} /></div>
         <h2>Start a conversation</h2>
-        <p>Type a message below.</p>
+        <p>
+          Ask about an everyday situation or explore Hints. This simulated
+          chatbot can give flawed replies.
+        </p>
       </div>
     {/if}
     <div class="chat-messages">

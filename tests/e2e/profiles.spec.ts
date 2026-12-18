@@ -18,7 +18,13 @@ test('profile settings update public attribution, pictures and private account m
       'base64',
     ),
   });
+  await expect(
+    page.locator('.settings-page .profile-avatar img'),
+  ).toHaveAttribute('src', /^blob:/);
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(
+    page.locator('.settings-page .profile-avatar img'),
+  ).not.toHaveAttribute('src', /^blob:/);
   await expect(
     page.getByRole('status').filter({ hasText: 'Profile saved.' }),
   ).toBeVisible();

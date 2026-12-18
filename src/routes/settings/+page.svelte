@@ -4,6 +4,24 @@
   import Avatar from '#lib/components/Avatar.svelte';
   let { data, form } = $props();
   let pictureInput: HTMLInputElement;
+  let preview = $state<string | null>(null);
+  let removePicture = $state(false);
+  $effect(() => {
+    const url = preview;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  });
+  function showPicture() {
+    const image = pictureInput.files?.[0];
+    preview =
+      image &&
+      ['image/png', 'image/jpeg', 'image/webp'].includes(image.type) &&
+      image.size <= 2 * 1024 * 1024
+        ? URL.createObjectURL(image)
+        : null;
+    if (preview) removePicture = false;
+  }
   let ready = $state(false);
   onMount(() => {
     ready = true;
@@ -31,17 +49,50 @@
         saving = true;
         return async ({ update, result }) => {
           await update({ reset: false });
-          if (result.type === 'success' && result.data?.success)
+          if (result.type === 'success' && result.data?.success) {
             pictureInput.value = '';
+            preview = null;
+            removePicture = false;
+          }
           saving = false;
         };
       }}
     >
-      <div class="profile-identity">
-        <Avatar src={data.profile.avatar_url} size={64} /><span
-          >Profile picture</span
-        >
+      <div class="profile-identity picture-control">
+        <Avatar
+          src={removePicture ? null : (preview ?? data.profile.avatar_url)}
+          size={64}
+        />
+        <div>
+          <label for="picture" class="picture-label">Profile picture</label>
+          <span class="helper" id="picture-help"
+            >PNG, JPEG or WebP, up to 2 MB</span
+          >
+        </div>
       </div>
+      <input
+        bind:this={pictureInput}
+        onchange={showPicture}
+        id="picture"
+        aria-describedby="picture-help"
+        type="file"
+        name="picture"
+        accept="image/png,image/jpeg,image/webp"
+      />
+
+      {#if data.profile.avatar_path}<label class="profile-remove"
+          ><input
+            type="checkbox"
+            name="remove_picture"
+            bind:checked={removePicture}
+            onchange={(event) => {
+              if (event.currentTarget.checked) {
+                pictureInput.value = '';
+                preview = null;
+              }
+            }}
+          /> Use the default picture</label
+        >{/if}
       <label for="first-name">First name</label><input
         id="first-name"
         name="first_name"
@@ -58,17 +109,6 @@
         maxlength="80"
         value={form?.last_name ?? data.profile.last_name}
       />
-      <label for="picture">Profile picture</label><input
-        bind:this={pictureInput}
-        id="picture"
-        type="file"
-        name="picture"
-        accept="image/png,image/jpeg,image/webp"
-      />
-      <p class="helper">PNG, JPEG, or WebP. Up to 2 MB.</p>
-      {#if data.profile.avatar_path}<label class="profile-remove"
-          ><input type="checkbox" name="remove_picture" /> Use the default picture</label
-        >{/if}
       {#if form?.message}<p
           class:success={form.success}
           class="notice"

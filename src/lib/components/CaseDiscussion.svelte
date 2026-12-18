@@ -161,7 +161,7 @@
             ><path
               d="M7 10v11H3V10h4Zm0 10h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 10h-5l.8-4.3A2.3 2.3 0 0 0 12.5 3L7 10"
             /></svg
-          >Wanted behavior</button
+          ><span>Wanted behavior</span></button
         >
         <button
           type="button"
@@ -182,7 +182,7 @@
               transform="rotate(180 12 12)"
               d="M7 10v11H3V10h4Zm0 10h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 10h-5l.8-4.3A2.3 2.3 0 0 0 12.5 3L7 10"
             /></svg
-          >Unwanted behavior</button
+          ><span>Unwanted behavior</span></button
         >
       </div>
       {#if !personal && canViewResults}

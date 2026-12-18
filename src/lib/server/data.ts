@@ -59,6 +59,23 @@ export async function withImages<T extends { id: string }>(
     })),
   );
 }
+// Some installations still use the original description and improvement fields.
+// Retry only undefined-column errors, using the same RLS-bound client and filters.
+const legacyIssueFields =
+  'id,constitution_number,description,improvement,created_at,updated_at,status,version,behavior,is_sample';
+const currentIssueFields =
+  `${legacyIssueFields},title,tags,explanation` as const;
+async function readIssueFields<T extends { error: { code: string } | null }>(
+  query: (
+    fields: typeof currentIssueFields | typeof legacyIssueFields,
+  ) => PromiseLike<T>,
+) {
+  const result = await query(currentIssueFields);
+  return result.error?.code === '42703'
+    ? await query(legacyIssueFields)
+    : result;
+}
+
 export async function browse(db: SupabaseClient, url: URL, mine = false) {
   let rows: Omit<CaseSummary, 'screenshots' | 'discussion'>[];
   let revision: string | null = null;
@@ -68,11 +85,12 @@ export async function browse(db: SupabaseClient, url: URL, mine = false) {
   let rankingOffset = 0;
   const pageSize = mine ? 12 : 10;
   if (mine) {
-    const { data, error: e } = await db
-      .rpc('browse_cases', { ...browseParams(url), p_mine: true })
-      .select(
-        'id,constitution_number,title,tags,explanation,description,improvement,created_at,updated_at,status,version,behavior,is_sample',
-      );
+    const { data, error: e } = await readIssueFields((fields) =>
+      db
+        .rpc('browse_cases', { ...browseParams(url), p_mine: true })
+        .select(fields)
+        .overrideTypes<typeof rows, { merge: false }>(),
+    );
     if (e) error(503, 'Issues could not be loaded. Please retry.');
     rows = (data ?? []) as typeof rows;
     const state = await db.rpc('issue_overview');
@@ -188,13 +206,14 @@ export async function getCase(
     const { data, error: e } = await db.rpc('owns_case', { p_id: id });
     if (e || !data) error(403, 'Only the owner can manage this issue.');
   }
-  const { data, error: e } = await db
-    .from('cases')
-    .select(
-      'id,constitution_number,title,tags,explanation,description,improvement,created_at,updated_at,status,version,chat_prompt,chat_response,transcript,behavior,is_sample',
-    )
-    .eq('id', id)
-    .maybeSingle();
+  const { data, error: e } = await readIssueFields((fields) =>
+    db
+      .from('cases')
+      .select(`${fields},chat_prompt,chat_response,transcript` as const)
+      .eq('id', id)
+      .maybeSingle()
+      .overrideTypes<Omit<CaseRecord, 'screenshots'>, { merge: false }>(),
+  );
   if (e) error(503, 'Issue could not be loaded.');
   if (
     !data ||

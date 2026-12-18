@@ -12,7 +12,7 @@
     IssueOverview as Overview,
     RankingCursor,
   } from '#lib/issue-overview.js';
-  import ConversationArt from '#lib/components/ConversationArt.svelte';
+
   import { onMount, onDestroy, untrack } from 'svelte';
   import { goto, snapshot } from '$app/navigation';
   import { page, navigating } from '$app/state';
@@ -93,15 +93,17 @@
       (!data.mine && (!!selectedTopic || selectedSort !== 'trending')) ||
       (data.mine && page.url.searchParams.get('sort') === 'oldest'),
   );
+  let filters: HTMLFormElement;
   let filterTimer: ReturnType<typeof setTimeout>;
   onDestroy(() => clearTimeout(filterTimer));
-  function applyFilters(form: HTMLFormElement) {
+  function applyFilters(form: HTMLFormElement, topic?: string) {
     clearTimeout(filterTimer);
     const params = new URLSearchParams();
     for (const [key, value] of new FormData(form)) {
       if (typeof value === 'string' && value.trim())
         params.set(key, value.trim());
     }
+    if (topic) params.set('topic', topic);
     const pathname = overviewPath;
     void goto(pathname + (params.size ? '?' + params : ''), {
       reset: false,
@@ -283,38 +285,38 @@
   ><title>{data.mine ? 'My Issues' : 'All Issues'} · Swiss AI</title
   ></svelte:head
 >
-{#if !data.mine}<div class="prototype-selector">
-    <label for="prototype">All Issues prototype</label><select
-      id="prototype"
-      value={String(variant)}
-      disabled={!ready}
-      onchange={(e) => {
-        const query = new URLSearchParams(page.url.search);
-        for (const key of [
-          'offset',
-          'asof',
-          'revision',
-          'time',
-          'cursor',
-          'prototype',
-        ])
-          query.delete(key);
-        const v = Number(e.currentTarget.value);
-        void goto(
-          (v === 1 ? '/issues' : '/issues/p' + v) +
-            (query.size ? '?' + query : ''),
-        );
-      }}
-      >{#each prototypeOptions as option}<option value={String(option.id)}
-          >{option.id} · {option.label}</option
-        >{/each}</select
-    >
-  </div>{/if}
 <div class="page-heading issues-heading">
-  <div>
-    <h1>{data.mine ? 'My Issues' : 'All Issues'}</h1>
-  </div>
-  <div class="issues-art"><ConversationArt /></div>
+  <h1>{data.mine ? 'My Issues' : 'All Issues'}</h1>
+  {#if !data.mine}<div class="prototype-selector">
+      <label class="sr-only" for="prototype">All Issues prototype</label><span
+        aria-hidden="true"
+        ><LineIcon name="layout" size={17} />Prototype {variant}</span
+      ><select
+        id="prototype"
+        value={String(variant)}
+        disabled={!ready}
+        onchange={(e) => {
+          const query = new URLSearchParams(page.url.search);
+          for (const key of [
+            'offset',
+            'asof',
+            'revision',
+            'time',
+            'cursor',
+            'prototype',
+          ])
+            query.delete(key);
+          const v = Number(e.currentTarget.value);
+          void goto(
+            (v === 1 ? '/issues' : '/issues/p' + v) +
+              (query.size ? '?' + query : ''),
+          );
+        }}
+        >{#each prototypeOptions as option}<option value={String(option.id)}
+            >{option.id} · {option.label}</option
+          >{/each}</select
+      >
+    </div>{/if}
 </div>
 {#if page.url.searchParams.has('deleted')}<p
     class="notice success"
@@ -322,33 +324,41 @@
   >
     Issue deleted.
   </p>{/if}
-{#if !data.mine}<IssueOverview
-    initial={data.overview ?? null}
-    refreshKey={activity}
-    onrevision={(value) => {
-      if (!revision || BigInt(value) >= BigInt(revision))
-        latestRevision = value;
-    }}
-  />{/if}
-{#if !data.mine}
+{#if !data.mine}<div class="browse-tools">
+    <IssueOverview
+      initial={data.overview ?? null}
+      refreshKey={activity}
+      onfilter={(topic) => {
+        applyFilters(filters, topic);
+        filters
+          .querySelector<HTMLSelectElement>('#topic-filter')
+          ?.focus({ preventScroll: true });
+      }}
+      onrevision={(value) => {
+        if (!revision || BigInt(value) >= BigInt(revision))
+          latestRevision = value;
+      }}
+    /><a class="my-issues-link" href="/my-issues"
+      ><LineIcon name="person" size={17} />My Issues</a
+    >
+  </div>{/if}
+{#if !data.mine && data.isAdmin}
   <div class="admin-issue-controls">
-    <a class="button secondary" href="/my-issues">My Issues</a>
-    {#if data.isAdmin}<a href="/moderation">Moderation</a><a href="/starters"
-        >Curate examples</a
-      >{/if}
-    {#if data.isAdmin}<SynthesizeTopics
-        onPublished={async () => {
-          activity++;
-          await goto(page.url.href, {
-            refreshAll: true,
-            replace: true,
-            reset: false,
-          });
-        }}
-      />{/if}
+    <a href="/moderation">Moderation</a><a href="/starters">Curate examples</a>
+    <SynthesizeTopics
+      onPublished={async () => {
+        activity++;
+        await goto(page.url.href, {
+          refreshAll: true,
+          replace: true,
+          reset: false,
+        });
+      }}
+    />
   </div>
 {/if}
 <form
+  bind:this={filters}
   class="filter-bar"
   data-tour="issue-filters"
   data-ready={ready}
@@ -361,7 +371,7 @@
   action={overviewPath}
 >
   <div class="search-control">
-    <label for="search">Search issues</label>
+    <label class="sr-only" for="search">Search issues</label>
     <div class="search-input">
       <LineIcon name="search" size={19} /><input
         id="search"
@@ -369,7 +379,7 @@
         type="search"
         name="q"
         maxlength="200"
-        placeholder="Find an issue…"
+        placeholder="Search issues"
         value={page.url.searchParams.get('q') ?? ''}
       />
     </div>
@@ -448,7 +458,7 @@
         : selectedSort === 'controversial'
           ? 'Closest vote margins'
           : 'Votes and recency'}</span
-    >{:else}<a href="/chatbot">Open Chatbot</a>{/if}
+    >{:else if items.length}<a href="/chatbot">Open Chatbot</a>{/if}
 </div>
 {#if rankingChanged}<div class="ranking-refresh" role="status">
     <span>New activity. Refresh to see the latest issues.</span><button
@@ -479,6 +489,9 @@
         }}
       />{/each}
   </div>{:else}<div class="empty-state">
+    <div class="empty-symbol">
+      <LineIcon name={active ? 'search' : 'edit'} size={26} />
+    </div>
     <h2>
       {active
         ? 'No matching issues'
@@ -490,7 +503,7 @@
       {active
         ? 'Try another search or topic.'
         : data.mine
-          ? 'Your submitted issues will appear here.'
+          ? 'Start a chat and share an exchange to see it here.'
           : 'Start a conversation in Chatbot to contribute the first issue.'}
     </p>
     <a class="button" href={active ? overviewPath : '/chatbot'}

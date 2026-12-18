@@ -56,7 +56,9 @@ test('homepage, persistent keyboard tabs, safe-area layout and remembered theme'
   await expect(
     page.getByRole('link', { name: 'Sign up', exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.workflow')).toContainText('six-digit code');
+  await expect(
+    page.locator('.hero').getByRole('link', { name: 'Browse issues' }),
+  ).toHaveAttribute('href', '/issues');
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -115,7 +117,7 @@ test('public database browsing, search, filter, sort, load more and safe citizen
     page.getByRole('button', { name: 'Load more', exact: true }),
   ).toHaveCount(0);
   const links = await page
-    .locator('.case-card h2 a')
+    .locator('.case-card .open-issue')
     .evaluateAll((els: any) => els.map((e: any) => e.href));
   expect(new Set(links).size).toBe(26);
   await page.getByLabel('Search issues').fill('uncertainty');

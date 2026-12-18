@@ -29,7 +29,7 @@ test('all eight overview routes share search and selector context with distinct 
     else
       await expect(card.locator('h2').first()).toHaveText(
         layout === 7
-          ? 'An AI response to discuss'
+          ? 'Untitled issue'
           : layout === 5
             ? 'The chatbot admitted uncertainty and explained how to verify its answer.'
             : 'Add a commitment to explain uncertainty and verification.',

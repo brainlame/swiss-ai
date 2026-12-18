@@ -40,7 +40,18 @@
     onclick={() => (open = !open)}
     onkeydown={(event) => {
       if (event.key === 'Escape') open = false;
-    }}>i</button
+    }}
+    ><svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      width="17"
+      height="17"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      ><circle cx="10" cy="10" r="8" /><path d="M10 9.5v4M10 6.5v.1" /></svg
+    ></button
   >
   {#if open}<span {id} class="alignment-tooltip" role="status">{message}</span
     >{/if}

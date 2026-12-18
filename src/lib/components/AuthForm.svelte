@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LineIcon from '#lib/components/LineIcon.svelte';
   import { onMount } from 'svelte';
   import { enhance, type SubmitFunction } from '$app/forms';
   import { page } from '$app/state';
@@ -30,11 +31,12 @@
 
 <svelte:head><title>Sign in · Swiss AI</title></svelte:head>
 <div class="auth-shell">
+  <div class="auth-symbol"><LineIcon name="mail" size={29} /></div>
   <h1>{step === 'verify' ? 'Check your email' : 'Sign in or join'}</h1>
   <p class="muted">
     {step === 'verify'
       ? `Enter the six-digit code sent to ${email}.`
-      : 'Sign in or create an account with an email code.'}
+      : 'We’ll email you a six-digit code.'}
   </p>
   {#if page.url.searchParams.has('authError')}<p
       class="notice error"
@@ -117,6 +119,7 @@
         id="email"
         name="email"
         type="email"
+        placeholder="you@example.com"
         autocomplete="email"
         value={email}
         maxlength="254"

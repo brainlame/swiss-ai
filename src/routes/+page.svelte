@@ -1,7 +1,7 @@
 <script lang="ts">
   import StarterCollection from '#lib/components/StarterCollection.svelte';
   import LineIcon from '#lib/components/LineIcon.svelte';
-  import ConversationArt from '#lib/components/ConversationArt.svelte';
+  import AlpineScene from '#lib/components/AlpineScene.svelte';
   let { data } = $props();
 
   function animatePrinciple(node: HTMLDetailsElement) {
@@ -52,13 +52,17 @@
 
 <section class="hero home-hero">
   <div class="hero-content">
-    <h1>Better AI starts<br />with a conversation.</h1>
+    <h1>Better AI starts<br />with a <em>conversation.</em></h1>
     <p class="hero-copy">
-      Explore real situations. Judge what works. Share what you’d prefer.
+      Explore AI responses and share what you’d like AI to do in everyday
+      situations.
     </p>
     <div class="hero-actions">
       {#if !data.signedIn}
-        <a class="button" href="/signup">Sign up</a>
+        <a class="button" href="/signup">Sign up</a><a
+          class="button secondary"
+          href="/issues">Browse issues</a
+        >
       {:else}
         <a class="button" href="/chatbot">Open Chatbot</a>
         <button
@@ -68,30 +72,11 @@
           >Replay tutorial</button
         >
       {/if}
-      <!-- <a class="text-link" href="/issues">Browse issues</a> -->
     </div>
   </div>
-  <div class="hero-art"><ConversationArt /></div>
+  <div class="hero-art"><AlpineScene /></div>
 </section>
 
-<section class="project-purpose" aria-labelledby="purpose-heading">
-  <h2 id="purpose-heading">What do we want from AI?</h2>
-  <p>
-    The Apertus Charter describes expectations for AI behavior. Concrete
-    examples help us understand what those expectations mean in everyday
-    situations.
-  </p>
-  <p>
-    Judge examples, explain your view, or submit your own issue. Your
-    contributions can reveal preferences, disagreements, exceptions, and
-    concerns beyond the existing articles.
-  </p>
-  <!-- <p class="helper">
-    This project is associated with Apertus. Contributions do not automatically
-    change the official Charter or train a model, and changes to the Charter are
-    not guaranteed.
-  </p> -->
-</section>
 <StarterCollection
   collection={data.starters}
   signedIn={data.signedIn}
@@ -106,29 +91,36 @@
       <span class="workflow-icon"><LineIcon name="chat" size={30} /></span>
       <div>
         <h3>Try a conversation</h3>
-        <p>Explore the simulated chatbot.</p>
+        <p>Ask the simulated chatbot a question that matters to you.</p>
       </div>
     </li>
     <li>
       <span class="workflow-icon"><LineIcon name="select" size={30} /></span>
       <div>
         <h3>Pick a moment</h3>
-        <p>Select a continuous part of your chat to share.</p>
+        <p>Choose the exchange you want to discuss.</p>
       </div>
     </li>
     <li>
       <span class="workflow-icon"><LineIcon name="edit" size={30} /></span>
       <div>
         <h3>Share your view</h3>
-        <p>Explain what you want AI to do, and when.</p>
+        <p>Post an issue or weigh in on someone else’s example.</p>
       </div>
     </li>
   </ol>
-  <p class="workflow-note">
-    <a href="/signin">Join with a six-digit code</a> sent to your email.
+</section>
+<section class="project-purpose" aria-labelledby="purpose-heading">
+  <h2 id="purpose-heading">What do we want from AI?</h2>
+  <p>
+    The Apertus Charter sets out how AI should behave. Real examples help us see
+    where people agree, where they differ, and what the articles might miss.
+  </p>
+  <p class="helper">
+    This project is associated with Apertus. Sharing an issue doesn’t
+    automatically change the Charter.
   </p>
 </section>
-
 <section class="principles" aria-labelledby="principles-heading">
   <div class="section-heading">
     <h2 id="principles-heading">

@@ -100,3 +100,64 @@ test('chat, attachment form, issue detail and settings fit a narrow phone', asyn
   await fits(page);
   await expect(page.getByLabel('First name')).toBeVisible();
 });
+
+test('the topic chart opens matching issues without losing search, sort or prototype', async ({
+  page,
+  request,
+}, info) => {
+  expect(
+    (
+      await request.post('http://127.0.0.1:54331/__test/activity', {
+        data: { action: 'topics' },
+      })
+    ).ok(),
+  ).toBe(true);
+  await page.goto('/issues/p2?q=Fixture&sort=discussed');
+  const chart = page.locator('.overview-disclosure');
+  await expect(chart).toHaveAttribute('data-ready', 'true');
+  if (!(await chart.evaluate((node: HTMLDetailsElement) => node.open)))
+    await chart.locator('summary').click();
+  const topic = page.getByRole('button', {
+    name: /Citation checks: 15 issues/,
+  });
+  await topic.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Show issues' }).click();
+  await expect(page).toHaveURL(/issues\/p2\?.*topic=fixture-citations/);
+  await expect(page.getByLabel('Search issues')).toHaveValue('Fixture');
+  await expect(page.getByLabel('Sort by')).toHaveValue('discussed');
+  await expect(page.getByLabel('Topic', { exact: true })).toHaveValue(
+    'fixture-citations',
+  );
+  await expect(page.locator('.issue-summary')).toHaveCount(10);
+  await fits(page);
+});
+test('admin views and account menu fit on phones and dismiss on outside interaction', async ({
+  page,
+  request,
+}, info) => {
+  const email = 'moderator@fixtures.invalid';
+  await request.post('http://127.0.0.1:54331/__test/admin', {
+    data: { email, grant: true },
+  });
+  await signin(page, email, '/issues');
+  await expect(page.getByRole('link', { name: 'Moderation' })).toBeVisible();
+  for (const path of [
+    '/issues',
+    '/moderation',
+    '/starters',
+    '/settings',
+    '/my-issues',
+  ]) {
+    await page.goto(path);
+    const account = page.getByRole('button', { name: 'Account', exact: true });
+    await account.click();
+    await expect(page.locator('#account-menu')).toBeVisible();
+    await fits(page);
+    await page.locator('.brand').focus();
+    await expect(page.locator('#account-menu')).toHaveCount(0);
+    await page.screenshot({
+      path: info.outputPath(path.slice(1) + '-admin.png'),
+    });
+  }
+});

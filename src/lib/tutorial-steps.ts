@@ -10,7 +10,7 @@ export const tutorialSteps = {
     number: 2,
     title: 'The Charter is a reference',
     target: '#principles-heading',
-    text: 'Explore the stored Apertus Charter articles on Home. Select an article title to expand its full text and select it again to collapse. Contributions can also raise concerns beyond these articles.',
+    text: 'Tap an article to read it, then tap again to close it. You can also raise concerns beyond the Charter.',
   },
   more: {
     number: 3,
@@ -28,7 +28,7 @@ export const tutorialSteps = {
     number: 3,
     title: 'A closer look',
     target: '[data-tour="issue-list"]',
-    text: 'Previews show preferred behavior. Select View more details for evidence, Wanted behavior / Unwanted behavior voting, and comments. Your place is kept when you return.',
+    text: 'Tap View more details for the full example, votes and comments. Your place is kept when you return.',
   },
   chatbot: {
     number: 4,
@@ -51,8 +51,8 @@ export const tutorialSteps = {
   attachment: {
     number: 5,
     title: 'Your conversation is attached',
-    target: '[data-tour="evidence"] .evidence-heading',
-    text: 'Your whole conversation is attached as read-only evidence. Keep it, or use Choose messages to include inside it to choose a continuous section. Your form text is kept while you choose.',
+    target: '[data-tour="select-messages"]',
+    text: 'The full chat is attached. Tap Choose messages to include to share just one continuous section. Your draft stays here.',
   },
   selection: {
     number: 5,

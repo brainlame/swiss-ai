@@ -8,7 +8,11 @@
   const transcript = $derived(evidenceFor(item));
 </script>
 
-<p class="behavior-label" class:good={item.behavior === 'good'}>
+<p
+  class="behavior-label"
+  class:good={item.behavior === 'good'}
+  class:neutral={!item.behavior}
+>
   {behaviorLabel(item.behavior)}
 </p>
 {#if item.version > 2}<p class="helper">Updated {date(item.updated_at)}</p>{/if}

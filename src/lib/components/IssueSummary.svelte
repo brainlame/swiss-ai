@@ -64,15 +64,12 @@
       onSaved={onInterest}
     />{/if}
   <div class="case-card-top">
-    <span class="behavior-label" class:good={item.behavior === 'good'}
-      >{behaviorLabel(item.behavior)}</span
+    <span
+      class="behavior-label"
+      class:good={item.behavior === 'good'}
+      class:neutral={!item.behavior}>{behaviorLabel(item.behavior)}</span
     >
   </div>
-  <!-- <p class="issue-preview-label">
-    {variant === 5 && item.description?.trim()
-      ? 'What happened'
-      : 'Preferred behavior'}
-  </p> -->
   {#if variant === 7}
     <h2 class="prototype-title">
       <a {href} onclick={open}>{item.title?.trim() || 'Untitled issue'}</a>

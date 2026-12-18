@@ -1,12 +1,39 @@
 <script lang="ts">
   import '../app.css';
   import '../responsive.css';
+  import '../interface.css';
   import Avatar from '#lib/components/Avatar.svelte';
   import Tutorial from '#lib/components/Tutorial.svelte';
   import { onMount } from 'svelte';
   import { navigating, page } from '$app/state';
   import { afterNavigate, beforeNavigate } from '$app/navigation';
   import { discardIssueFlow } from '#lib/chat-evidence.js';
+  // The analytics SvelteKit adapter still subscribes to the removed $app/stores.
+  // Keep tracking independent of hydration and avoid sending query strings.
+  let analytics: Promise<typeof import('@vercel/analytics')> | undefined;
+  afterNavigate(({ to }) => {
+    if (!import.meta.env.PROD || !to?.route.id) return;
+    const route = to.route.id;
+    const path = to.url.pathname;
+    analytics ??= import('@vercel/analytics').then((sdk) => {
+      sdk.inject(
+        {
+          mode: 'production',
+          disableAutoTrack: true,
+          framework: 'sveltekit',
+          basePath: import.meta.env.VITE_VERCEL_OBSERVABILITY_BASEPATH,
+        },
+        import.meta.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG,
+      );
+      return sdk;
+    });
+    void analytics
+      .then((sdk) => sdk.pageview({ route, path }))
+      .catch(() => {
+        analytics = undefined;
+      });
+  });
+
   let { data, children } = $props();
   let account = $state(false),
     dark = $state(false),
@@ -16,17 +43,17 @@
     {
       href: '/',
       label: 'Home',
-      path: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
+      path: 'M3 11a2 2 0 0 1 .74-1.55l7-6a2 2 0 0 1 2.52 0l7 6A2 2 0 0 1 21 11v8a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z',
     },
     {
       href: '/chatbot',
       label: 'Chatbot',
-      path: 'M4 4h16v12H8l-4 4V4Zm4 5h8m-8 3h5',
+      path: 'M12 3c-5.7 0-10 3.8-10 8.5a8 8 0 0 0 2.3 5.4L3 21l5.2-1.6q1.7.6 3.8.6c5.7 0 10-3.8 10-8.5S17.7 3 12 3ZM8 11.5h.1m3.9 0h.1m3.9 0h.1',
     },
     {
       href: '/issues',
       label: 'All Issues',
-      path: 'M5 3h14v18H5V3Zm4 5h6m-6 4h6m-6 4h4',
+      path: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 5h8m-8 4h8m-8 4h5',
     },
   ];
   afterNavigate(() => (account = false));
@@ -58,6 +85,22 @@
 </script>
 
 <svelte:window
+  onpointerdown={(event) => {
+    if (
+      account &&
+      event.target instanceof Element &&
+      !event.target.closest('#account-menu,.account-button')
+    )
+      close();
+  }}
+  onfocusin={(event) => {
+    if (
+      account &&
+      event.target instanceof Element &&
+      !event.target.closest('#account-menu,.account-button')
+    )
+      close();
+  }}
   onpagehide={discardIssueFlow}
   onkeydown={(e) => {
     if (e.key === 'Escape' && account) {
@@ -69,7 +112,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <header>
   <div class="header-inner">
-    <a class="brand" href="/" onclick={close}>Swiss AI</a>
+    <a class="brand" href="/" onclick={close}
+      >Swiss AI<span class="swiss-cross" aria-hidden="true"></span></a
+    >
     <div class="header-actions">
       <button
         class="theme-button"
@@ -106,7 +151,18 @@
           disabled={!ready}
           aria-expanded={account}
           aria-controls="account-menu"
-          onclick={() => (account = !account)}>Account</button
+          onclick={() => (account = !account)}
+          ><Avatar src={data.profile?.avatar_url} size={32} /><span
+            class="account-name">Account</span
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"><path d="m4 6 4 4 4-4" /></svg
+          ></button
         >
       {:else}<a class="account-button" href="/signin">Sign in</a>{/if}
     </div>
@@ -136,9 +192,6 @@
     aria-label="Loading page"
   ></div>{/if}
 <main id="main" tabindex="-1">{@render children()}</main>
-<footer>
-  <a class="footer-brand" href="/">Swiss AI</a>
-</footer>
 <nav class="bottom-tabs" aria-label="Main navigation">
   <div class="bottom-tabs-inner">
     {#each tabs as tab}
@@ -168,7 +221,7 @@
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.6"
+          stroke-width="1.85"
           stroke-linecap="round"
           stroke-linejoin="round"
           aria-hidden="true"><path d={tab.path} /></svg

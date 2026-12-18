@@ -358,9 +358,9 @@ This uses the same automatically filtered current-database input as the website;
 
 ## Mobile-first layout
 
-`src/responsive.css` defines the shared layout after component styles in `src/app.css`. Phone geometry is the default; `min-width` breakpoints opt into two-column filters at 360px, wider layouts at 768px and the issue-detail sidebar at 1024px. Do not add new desktop-first geometry patches to individual pages when the shared layout can handle them.
+The layout loads `src/app.css` for base styles, `src/responsive.css` for phone and desktop geometry, then `src/interface.css` for the shared visual design and screen-specific refinements. Filters sit side by side from 360px, wider layouts begin at 768px and the issue detail sidebar appears at 1024px. The homepage illustration in `AlpineScene.svelte` uses inline SVG and follows the selected theme.
 
-On phones, **Explore topics** is initially collapsed so browsing controls and issues appear sooner. It remains keyboard-accessible, updates live, and preserves expansion/topic position when returning from an issue. Desktop views initially expand it. Header/account controls and bottom navigation remain separate. The chat viewport continues to respond to the visual viewport and mobile keyboard. Controls use readable text sizes, comfortable touch targets and safe-area spacing. No database migration or new configuration is needed for this layout update.
+On phones, **Explore topics** is initially collapsed so browsing controls and issues appear sooner. It remains keyboard-accessible, updates live, and preserves expansion/topic position when returning from an issue. Desktop views initially expand it. Select a row in the chart and choose **Show issues** to apply that topic while keeping the current search, sort and prototype. Header/account controls and bottom navigation remain separate. The chat viewport continues to respond to the visual viewport and mobile keyboard. Controls use readable text sizes, comfortable touch targets and safe-area spacing. No database migration or new configuration is needed for this layout update.
 
 The topic disclosure remembers only its open/closed UI preference in this browser tab (`sessionStorage`); it does not save chat messages or evidence. Topic selection/paging uses the existing navigation snapshot mechanism.
 

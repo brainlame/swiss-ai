@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LineIcon from '#lib/components/LineIcon.svelte';
   import { snapshot } from '$app/navigation';
   import { onMount, untrack } from 'svelte';
   import { fly, fade } from 'svelte/transition';
@@ -7,8 +8,10 @@
     initial,
     refreshKey = 0,
     onrevision,
+    onfilter,
   }: {
     initial: IssueOverview | null;
+    onfilter: (id: string) => void;
     refreshKey?: number;
     onrevision: (revision: string) => void;
   } = $props();
@@ -92,7 +95,10 @@
   });
   function toggleOverview(event: MouseEvent) {
     event.preventDefault();
-    expanded = !expanded;
+    setExpanded(!expanded);
+  }
+  function setExpanded(value: boolean) {
+    expanded = value;
     try {
       sessionStorage.setItem('issue-topics-expanded', String(expanded));
     } catch {
@@ -155,8 +161,10 @@
 </script>
 
 <details class="overview-disclosure" data-ready={ready} bind:open={expanded}>
-  <summary onclick={toggleOverview}><span>Explore topics</span> </summary>
-  <section class="issue-overview" aria-labelledby="overview-title">
+  <summary onclick={toggleOverview}
+    ><LineIcon name="chart" size={17} /><span>Explore topics</span>
+  </summary>
+  <section class="issue-overview" aria-label="Topic overview">
     <div class="overview-heading">
       <div class="overview-update">
         <span class="live-status" class:delayed role="status"
@@ -195,6 +203,9 @@
                 <button
                   type="button"
                   class="topic-row"
+                  style:--share={(100 * topic.count) /
+                    Math.max(1, rankedTopics[0].count) +
+                    '%'}
                   disabled={!ready}
                   class:chosen={selectedTopic === topic.id}
                   aria-pressed={selectedTopic === topic.id}
@@ -280,6 +291,15 @@
                   <span
                     >{selected.count}
                     {selected.count === 1 ? 'issue' : 'issues'}</span
+                  ><button
+                    type="button"
+                    class="text-button"
+                    onclick={() => {
+                      if (selected) {
+                        onfilter(selected.id);
+                        setExpanded(false);
+                      }
+                    }}>Show issues</button
                   >
                 </div>
               {/key}

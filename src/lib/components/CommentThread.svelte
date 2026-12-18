@@ -343,7 +343,15 @@
   }
 </script>
 
-<div class="reason-thread">
+<div
+  class="reason-thread"
+  class:quiet={ownOnly &&
+    !showComposer &&
+    !visibleRoots.length &&
+    !error &&
+    !rootsError &&
+    !notice}
+>
   {#if !composerOnly}<div class="discussion-heading">
       <h3>
         {ownOnly ? 'Your comments' : 'Comments'}
@@ -353,7 +361,11 @@
     </div>
   {/if}
   {#if showComposer}
-    <div class="comment-guidance" data-tour="comment-guidance">
+    <div
+      class="comment-guidance"
+      id={'comment-help-' + fieldId}
+      data-tour="comment-guidance"
+    >
       {#if composerOnly || ownOnly}<p>
           Why did you choose this? What would you prefer the AI to do?
         </p>{:else}<p>Why did you judge this response this way?</p>
@@ -546,13 +558,13 @@
               : pageSize === 5
                 ? 'Load more'
                 : 'Load more comments'}</button
-          >{/if}<button
-          class="comment-action"
-          type="button"
-          disabled={!ready || loadingRoots}
-          onclick={collapse}
-          aria-expanded="true">Show fewer comments</button
-        >
+          >{/if}{#if comments.length > discussion.preview.length}<button
+            class="comment-action"
+            type="button"
+            disabled={!ready || loadingRoots}
+            onclick={collapse}
+            aria-expanded="true">Show fewer comments</button
+          >{/if}
       </div>{/if}
   {/if}
   {#if error}<p class="discussion-error" role="alert">{error}</p>{/if}

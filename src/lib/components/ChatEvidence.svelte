@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LineIcon from '#lib/components/LineIcon.svelte';
   import type { Transcript } from '#lib/chat-evidence.js';
   let {
     transcript,
@@ -23,7 +24,7 @@
   <div class="evidence-heading">
     <h2>Attached conversation</h2>
     <div class="evidence-heading-actions">
-      <span>Read-only evidence</span>{#if onback}<button
+      <span class="sr-only">Read-only evidence</span>{#if onback}<button
           type="button"
           class="button secondary"
           disabled={backDisabled}
@@ -31,16 +32,6 @@
         >{/if}
     </div>
   </div>
-  {#if onselect}<div class="evidence-selection-control">
-      <span class="helper">{transcript.length} messages included</span>
-      <button
-        type="button"
-        class="text-button"
-        data-tour="select-messages"
-        disabled={backDisabled}
-        onclick={onselect}>Choose messages to include</button
-      >
-    </div>{/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (Long, read-only transcripts need a keyboard-focusable scroll area.) -->
   <div
     class="evidence-bubbles"
@@ -67,4 +58,15 @@
       </article>
     {/each}
   </div>
+  {#if onselect}<div class="evidence-selection-control">
+      <span class="helper">{transcript.length} messages included</span>
+      <button
+        type="button"
+        class="text-button"
+        data-tour="select-messages"
+        disabled={backDisabled}
+        onclick={onselect}
+        ><LineIcon name="select" size={18} />Choose messages to include</button
+      >
+    </div>{/if}
 </section>
